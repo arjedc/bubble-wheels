@@ -45,15 +45,31 @@ class CarWashApp extends StatelessWidget {
       // Set initial route
       initialRoute: '/',
       // Named routes for seamless navigation
-      routes: {
-        '/': (context) => const SplashScreen(),
-        '/auth': (context) => const AuthScreen(),
-        '/home': (context) => const CustomerHomeScreen(),
-        '/owner': (context) => const OwnerMainNav(),
-        '/admin': (context) => const AdminMainScreen(),
-        '/account-disabled': (context) => const AccountDisabledScreen(),
-        '/pending-approval': (context) => const PendingApprovalScreen(),
+      // Top-level screens (splash -> home/owner/admin...) swap with a short
+      // plain fade. A scale/slide here could be caught half-way, leaving
+      // the new screen offset with a gap at its edge.
+      onGenerateRoute: (settings) {
+        final builder = _rootRoutes[settings.name];
+        if (builder == null) return null;
+        return PageRouteBuilder(
+          settings: settings,
+          transitionDuration: const Duration(milliseconds: 220),
+          reverseTransitionDuration: const Duration(milliseconds: 180),
+          pageBuilder: (context, _, __) => builder(context),
+          transitionsBuilder: (context, animation, _, child) =>
+              FadeTransition(opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut), child: child),
+        );
       },
     );
   }
 }
+
+final Map<String, WidgetBuilder> _rootRoutes = {
+  '/': (context) => const SplashScreen(),
+  '/auth': (context) => const AuthScreen(),
+  '/home': (context) => const CustomerHomeScreen(),
+  '/owner': (context) => const OwnerMainNav(),
+  '/admin': (context) => const AdminMainScreen(),
+  '/account-disabled': (context) => const AccountDisabledScreen(),
+  '/pending-approval': (context) => const PendingApprovalScreen(),
+};
