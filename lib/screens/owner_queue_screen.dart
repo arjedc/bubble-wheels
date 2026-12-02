@@ -30,12 +30,12 @@ class OwnerQueueScreen extends StatelessWidget {
           )
         ],
       ),
-      body: Column(
+      body: SafeArea(top: false, child: Column(
         children: [
           _buildBusinessSummary(),
           Expanded(child: _buildBookingQueue()),
         ],
-      ),
+      )),
     );
   }
 

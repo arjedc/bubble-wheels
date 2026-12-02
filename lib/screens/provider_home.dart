@@ -13,7 +13,7 @@ class ProviderHomeScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       return Scaffold(
-        body: Center(
+        body: SafeArea(top: false, child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -22,7 +22,7 @@ class ProviderHomeScreen extends StatelessWidget {
               const Text("Not authenticated"),
             ],
           ),
-        ),
+        )),
       );
     }
 
@@ -49,7 +49,7 @@ class ProviderHomeScreen extends StatelessWidget {
         ],
       ),
       // Display services and pending bookings
-      body: Column(
+      body: SafeArea(top: false, child: Column(
         children: [
           // Services Section
           Expanded(
@@ -216,7 +216,7 @@ class ProviderHomeScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color(0xFF1976D2),
         onPressed: () => Navigator.push(

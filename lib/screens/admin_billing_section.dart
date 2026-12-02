@@ -52,7 +52,7 @@ class AdminBillingSection extends StatelessWidget {
             DateTime? lastPaymentDate = (data['lastPaymentDate'] as Timestamp?)?.toDate();
             DateTime? nextDueDate = (data['nextPaymentDue'] as Timestamp?)?.toDate();
             bool isOverdue = nextDueDate != null && DateTime.now().isAfter(nextDueDate) && !isPaid;
-            String ownerName = data['name'] ?? 'Unknown Owner';
+            String ownerName = data['name'] ?? data['businessName'] ?? (data['email'] as String?)?.split('@').first ?? 'Unknown owner';
 
             return Container(
               margin: const EdgeInsets.only(bottom: 12),

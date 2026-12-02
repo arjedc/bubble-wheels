@@ -178,6 +178,8 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                       const SizedBox(height: 4),
                                       Text(
                                         userData['email'] ?? requestData['email'] ?? 'N/A',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 13,
                                           color: Color(0xFF6B7280),
@@ -188,12 +190,12 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
+                                    horizontal: 8,
+                                    vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
                                     color: Colors.amber.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     'Pending',
@@ -299,9 +301,10 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                     onPressed: () =>
                                         _showRejectDialog(context, userId, requestId, isOwnerRequest),
                                     icon: const Icon(Icons.close_rounded),
-                                    label: const Text('Reject'),
+                                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Reject')),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: Colors.red[700],
+                                      padding: const EdgeInsets.symmetric(horizontal: 12),
                                       side: BorderSide(
                                         color: Colors.red[200] ?? Colors.red,
                                       ),
@@ -315,11 +318,12 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                         ? null
                                         : () => _approveRequest(context, userId, requestId, isOwnerRequest),
                                     icon: const Icon(Icons.check_rounded),
-                                    label: const Text('Approve'),
+                                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Approve')),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor:
                                           const Color(0xFF10B981),
                                       foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 12),
                                     ),
                                   ),
                                 ),

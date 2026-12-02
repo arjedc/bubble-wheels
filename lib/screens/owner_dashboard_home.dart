@@ -34,7 +34,7 @@ class _OwnerDashboardHomeState extends State<OwnerDashboardHome> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         controller: _scrollController,
         child: Column(
           children: [
@@ -55,7 +55,7 @@ class _OwnerDashboardHomeState extends State<OwnerDashboardHome> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

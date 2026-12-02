@@ -195,7 +195,7 @@ class _BookingScreenState extends State<BookingScreen> {
         iconTheme: const IconThemeData(color: AppColors.textMain),
         titleTextStyle: const TextStyle(color: AppColors.textMain, fontSize: 18, fontWeight: FontWeight.bold),
       ),
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,7 +400,7 @@ class _BookingScreenState extends State<BookingScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

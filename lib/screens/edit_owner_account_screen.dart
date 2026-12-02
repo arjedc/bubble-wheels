@@ -178,7 +178,7 @@ class _EditOwnerAccountScreenState extends State<EditOwnerAccountScreen> {
         elevation: 0,
       ),
       backgroundColor: AppColors.lightBg,
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,7 +394,7 @@ class _EditOwnerAccountScreenState extends State<EditOwnerAccountScreen> {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 }

@@ -77,7 +77,7 @@ class BookingDetailsScreen extends StatelessWidget {
         ),
       ),
       backgroundColor: AppColors.lightBg,
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
@@ -312,7 +312,7 @@ class BookingDetailsScreen extends StatelessWidget {
             const SizedBox(height: 40),
           ],
         ),
-      ),
+      )),
     );
   }
 

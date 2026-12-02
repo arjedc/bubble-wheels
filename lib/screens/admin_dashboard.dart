@@ -48,7 +48,7 @@ class AdminDashboard extends StatelessWidget {
           )
         ],
       ),
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         child: Column(
           children: [
             _sectionHeader("System Overview"),
@@ -59,7 +59,7 @@ class AdminDashboard extends StatelessWidget {
             _buildOwnerList(isBilling: true),
           ],
         ),
-      ),
+      )),
     );
   }
 

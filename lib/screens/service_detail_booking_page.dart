@@ -293,7 +293,7 @@ class _ServiceDetailBookingPageState extends State<ServiceDetailBookingPage> {
         ),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,7 +631,7 @@ class _ServiceDetailBookingPageState extends State<ServiceDetailBookingPage> {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 }

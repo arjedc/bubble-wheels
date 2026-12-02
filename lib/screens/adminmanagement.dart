@@ -50,7 +50,7 @@ class AdminManagement extends StatelessWidget {
             var data = doc.data() as Map<String, dynamic>;
             String id = doc.id;
             bool isDisabled = (data['accountStatus'] ?? 'active') == 'disabled';
-            String ownerName = data['name'] ?? 'Unknown Owner';
+            String ownerName = data['name'] ?? data['businessName'] ?? (data['email'] as String?)?.split('@').first ?? 'Unknown owner';
             String ownerEmail = data['email'] ?? 'N/A';
 
             return Container(
@@ -101,6 +101,8 @@ class AdminManagement extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             ownerEmail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Colors.grey[600],
                               fontSize: 14,

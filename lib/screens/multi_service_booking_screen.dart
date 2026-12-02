@@ -269,7 +269,7 @@ class _MultiServiceBookingScreenState extends State<MultiServiceBookingScreen> {
         ),
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,7 +394,7 @@ class _MultiServiceBookingScreenState extends State<MultiServiceBookingScreen> {
               ),
           ],
         ),
-      ),
+      )),
     );
   }
 

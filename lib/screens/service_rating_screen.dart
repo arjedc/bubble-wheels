@@ -95,7 +95,7 @@ class _ServiceRatingScreenState extends State<ServiceRatingScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: SingleChildScrollView(
+      body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -276,7 +276,7 @@ class _ServiceRatingScreenState extends State<ServiceRatingScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }
