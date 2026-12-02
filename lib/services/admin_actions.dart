@@ -1,3 +1,4 @@
+import '../utils/friendly_error.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AdminActions {
@@ -34,14 +35,14 @@ class AdminActions {
       await batch.commit();
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied') {
-        throw Exception(
+        throw UserMessage(
           'Permission denied: You do not have the necessary permissions to delete owner accounts. '
           'Please ensure your admin role has delete permissions in Firestore security rules.'
         );
       } else if (e.code == 'not-found') {
-        throw Exception('Owner account not found or already deleted');
+        throw UserMessage('Owner account not found or already deleted');
       } else {
-        throw Exception('Error deleting owner: ${e.message}');
+        rethrow;
       }
     } catch (e) {
       rethrow;

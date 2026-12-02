@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:carwash_app/colors.dart';
 
@@ -68,7 +69,7 @@ class _ServiceRatingScreenState extends State<ServiceRatingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(friendlyError(e)),
             backgroundColor: Colors.red,
           ),
         );

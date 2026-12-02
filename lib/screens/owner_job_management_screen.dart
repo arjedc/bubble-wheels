@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import '../constants/booking_status.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -549,7 +550,7 @@ Future<void> _acceptJob(BuildContext context, String bookingId, Map<String, dyna
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: $e'),
+          content: Text(friendlyError(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -598,7 +599,7 @@ Future<void> _completeJob(BuildContext context, String bookingId, Map<String, dy
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: $e'),
+          content: Text(friendlyError(e)),
           backgroundColor: Colors.red,
         ),
       );
@@ -647,7 +648,7 @@ Future<void> _cancelJob(BuildContext context, String bookingId) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: $e'),
+          content: Text(friendlyError(e)),
           backgroundColor: Colors.red,
         ),
       );

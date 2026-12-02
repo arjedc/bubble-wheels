@@ -12,7 +12,7 @@ class AccountDisabledScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     return Scaffold(
-      body: StreamBuilder<DocumentSnapshot>(
+      body: SafeArea(child: StreamBuilder<DocumentSnapshot>(
         stream: FirebaseFirestore.instance.collection('users').doc(user?.uid).snapshots(),
         builder: (context, snapshot) {
           String disabledReason = "Please contact admin for payment details.";
@@ -110,7 +110,7 @@ class AccountDisabledScreen extends StatelessWidget {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }

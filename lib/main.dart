@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'colors.dart';
+import 'theme.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_screen.dart';
 import 'screens/customer_home.dart';
@@ -32,20 +32,7 @@ class CarWashApp extends StatelessWidget {
       navigatorKey: navigatorKey,
       scaffoldMessengerKey: messengerKey,
       title: 'Bubble Wheels',
-      theme: ThemeData(
-        scaffoldBackgroundColor: AppColors.lightBg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primaryBlue,
-          primary: AppColors.primaryBlue,
-        ),
-        useMaterial3: true,
-        pageTransitionsTheme: const PageTransitionsTheme(
-          builders: {
-            TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-          },
-        ),
-        fontFamily: 'Roboto',
-      ),
+      theme: buildAppTheme(),
       // Set initial route
       initialRoute: '/',
       // Named routes for seamless navigation

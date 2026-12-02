@@ -29,7 +29,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with SingleTick
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Center(
+      body: SafeArea(child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -56,7 +56,7 @@ class _ConfirmationScreenState extends State<ConfirmationScreen> with SingleTick
             )
           ],
         ),
-      ),
+      )),
     );
   }
 }

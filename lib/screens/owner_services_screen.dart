@@ -17,15 +17,15 @@ class OwnerServicesScreen extends StatelessWidget {
     // Guard: Redirect to login if user is not authenticated
     if (currentUser == null) {
       return const Scaffold(
-        body: Center(
+        body: SafeArea(child: Center(
           child: Text("Please log in"),
-        ),
+        )),
       );
     }
 
     return Scaffold(
       backgroundColor: AppColors.lightBg,
-      body: CustomScrollView(
+      body: SafeArea(child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
@@ -152,7 +152,7 @@ class OwnerServicesScreen extends StatelessWidget {
             },
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -342,7 +342,7 @@ class OwnerServicesScreen extends StatelessWidget {
                         child: Text(
                           isAvailable ? 'Available' : 'Unavailable',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: isAvailable ? Colors.green : Colors.red,
                           ),

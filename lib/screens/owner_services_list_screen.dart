@@ -380,7 +380,7 @@ class _OwnerServicesListScreenState extends State<OwnerServicesListScreen> {
                                   const SizedBox(width: 8),
                                   Text(
                                     '~${taskTime}m',
-                                    style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+                                    style: TextStyle(fontSize: 11, color: Colors.grey[600]),
                                   ),
                                 ],
                               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:carwash_app/colors.dart';
@@ -28,7 +29,7 @@ class NotificationsScreen extends StatelessWidget {
               .orderBy('time', descending: true)
               .snapshots(),
           builder: (context, snapshot) {
-            if (snapshot.hasError) return Center(child: Text("Error: ${snapshot.error}"));
+            if (snapshot.hasError) return Center(child: Text(friendlyError(snapshot.error)));
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator(color: AppColors.primaryBlue));
             }

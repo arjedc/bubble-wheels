@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/admin_actions.dart';
 
@@ -11,13 +13,17 @@ class AdminOwnerRequestsSection extends StatefulWidget {
 }
 
 class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
+  // Created once: building a new stream on every rebuild reset the list
+  // (and its loading spinner) each time the admin switched tabs.
+  late final Stream<List<DocumentSnapshot>> _requests = _getCombinedRequestsStream();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
         color: const Color(0xFFFAFBFC),
         child: StreamBuilder<List<DocumentSnapshot>>(
-          stream: _getCombinedRequestsStream(),
+          stream: _requests,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(
@@ -29,7 +35,7 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
 
             if (snapshot.hasError) {
               return Center(
-                child: Text('Error: ${snapshot.error}'),
+                child: Text(friendlyError(snapshot.error)),
               );
             }
 
@@ -70,25 +76,35 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
               itemBuilder: (context, index) {
                 final requestDoc = allRequests[index];
                 final requestData = requestDoc.data() as Map<String, dynamic>;
-                final userId = requestData['userId'] as String;
+                final userId = requestData['userId'] as String? ?? '';
                 final requestId = requestDoc.id;
                 final isOwnerRequest = requestData['businessName'] != null;
 
-                return FutureBuilder<DocumentSnapshot>(
-                  future: FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(userId)
-                      .get(),
+                return FutureBuilder<DocumentSnapshot?>(
+                  future: userId.isEmpty
+                      ? Future.value(null)
+                      : FirebaseFirestore.instance.collection('users').doc(userId).get(),
                   builder: (context, userSnapshot) {
-                    if (!userSnapshot.hasData) {
-                      return const SizedBox.shrink();
+                    if (userSnapshot.connectionState != ConnectionState.done) {
+                      return Container(
+                        height: 120,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE5E7EB)),
+                        ),
+                        child: const SizedBox(
+                          width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                      );
                     }
 
-                    final userData =
-                        userSnapshot.data!.data() as Map<String, dynamic>?;
-                    if (userData == null) {
-                      return const SizedBox.shrink();
-                    }
+                    // Previously a missing or unreadable account hid the whole
+                    // card, leaving the tab blank. Show the request anyway.
+                    final found = userSnapshot.data?.data() as Map<String, dynamic>?;
+                    final missingAccount = found == null;
+                    final userData = found ?? const <String, dynamic>{};
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -126,7 +142,7 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                         children: [
                                           Expanded(
                                             child: Text(
-                                              userData['name'] ?? requestData['fullName'] ?? 'N/A',
+                                              userData['name'] ?? requestData['fullName'] ?? (userData['email'] ?? requestData['email'] ?? 'Unknown')?.toString().split('@').first,
                                               style: const TextStyle(
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w600,
@@ -149,7 +165,7 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                             child: Text(
                                               isOwnerRequest ? 'Owner' : 'Customer',
                                               style: TextStyle(
-                                                fontSize: 10,
+                                                fontSize: 11,
                                                 fontWeight: FontWeight.w600,
                                                 color: isOwnerRequest
                                                     ? const Color(0xFF0EA5E9)
@@ -201,6 +217,28 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  if (missingAccount) ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF3C7),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Row(
+                                        children: [
+                                          Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFB45309)),
+                                          SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              'Account not found. It may have been deleted. You can reject this request.',
+                                              style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
                                   if (isOwnerRequest) ...[
                                     _buildDetailRow(
                                       'Business Name',
@@ -273,8 +311,9 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: ElevatedButton.icon(
-                                    onPressed: () =>
-                                        _approveRequest(context, userId, requestId, isOwnerRequest),
+                                    onPressed: missingAccount
+                                        ? null
+                                        : () => _approveRequest(context, userId, requestId, isOwnerRequest),
                                     icon: const Icon(Icons.check_rounded),
                                     label: const Text('Approve'),
                                     style: ElevatedButton.styleFrom(
@@ -333,36 +372,46 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
     return '${date.month}/${date.day}/${date.year}';
   }
 
+  /// Live pending requests from both collections, newest first.
+  /// Listens for changes instead of re-reading both collections every 2s.
   Stream<List<DocumentSnapshot>> _getCombinedRequestsStream() {
-    // Periodically fetch both collections and combine them
-    return Stream.periodic(const Duration(milliseconds: 2000)).asyncMap((_) async {
-      try {
-        final ownerReqs = await FirebaseFirestore.instance
-            .collection('owner_requests')
-            .orderBy('createdAt', descending: true)
-            .get();
+    final controller = StreamController<List<DocumentSnapshot>>();
+    var owners = <DocumentSnapshot>[];
+    var customers = <DocumentSnapshot>[];
+    var ownersReady = false, customersReady = false;
+    final subs = <StreamSubscription>[];
 
-        final customerReqs = await FirebaseFirestore.instance
-            .collection('customer_requests')
-            .orderBy('createdAt', descending: true)
-            .get();
+    DateTime created(DocumentSnapshot d) {
+      final v = (d.data() as Map<String, dynamic>?)?['createdAt'];
+      return v is Timestamp ? v.toDate() : DateTime(2000);
+    }
 
-        final allRequests = [
-          ...ownerReqs.docs.where((doc) => (doc['status'] as String?) == 'pending'),
-          ...customerReqs.docs.where((doc) => (doc['status'] as String?) == 'pending'),
-        ];
-        allRequests.sort((a, b) {
-          final aTime = (a['createdAt'] as Timestamp).toDate();
-          final bTime = (b['createdAt'] as Timestamp).toDate();
-          return bTime.compareTo(aTime);
-        });
+    void emit() {
+      if (!ownersReady || !customersReady) return;
+      controller.add([...owners, ...customers]..sort((a, b) => created(b).compareTo(created(a))));
+    }
 
-        return allRequests;
-      } catch (e) {
-        print('Error fetching requests: $e');
-        return [];
+    Query pending(String collection) =>
+        FirebaseFirestore.instance.collection(collection).where('status', isEqualTo: 'pending');
+
+    controller.onListen = () {
+      subs.add(pending('owner_requests').snapshots().listen((q) {
+        owners = q.docs;
+        ownersReady = true;
+        emit();
+      }, onError: controller.addError));
+      subs.add(pending('customer_requests').snapshots().listen((q) {
+        customers = q.docs;
+        customersReady = true;
+        emit();
+      }, onError: controller.addError));
+    };
+    controller.onCancel = () async {
+      for (final s in subs) {
+        await s.cancel();
       }
-    });
+    };
+    return controller.stream;
   }
 
   Future<void> _approveRequest(
@@ -385,7 +434,7 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(friendlyError(e)),
             backgroundColor: Colors.red[700],
           ),
         );
@@ -466,7 +515,7 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(friendlyError(e)),
             backgroundColor: Colors.red[700],
           ),
         );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class PendingApprovalScreen extends StatefulWidget {
@@ -259,7 +260,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error signing out: $e')),
+          SnackBar(content: Text('Error signing out. ${friendlyError(e)}')),
         );
       }
     }

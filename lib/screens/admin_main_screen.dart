@@ -5,6 +5,7 @@ import 'package:carwash_app/screens/adminmanagement.dart';
 import 'package:carwash_app/screens/admin_billing_section.dart';
 import 'package:carwash_app/screens/admin_owner_requests_section.dart';
 import 'auth_screen.dart';
+import '../widgets/motion.dart';
 
 class AdminMainScreen extends StatefulWidget {
   const AdminMainScreen({super.key});
@@ -65,7 +66,8 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
           )
         ],
       ),
-      body: _sections[_selectedIndex],
+      // Keep every section alive so switching tabs doesn't reload its data.
+      body: FadeIndexedStack(index: _selectedIndex, children: _sections),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         selectedItemColor: Colors.blue.shade900,
@@ -73,7 +75,7 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
         onTap: (index) => setState(() => _selectedIndex = index),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.analytics), label: "Overview"),
-          BottomNavigationBarItem(icon: Icon(Icons.app_registration), label: ""),
+          BottomNavigationBarItem(icon: Icon(Icons.app_registration), label: "Requests"),
           BottomNavigationBarItem(icon: Icon(Icons.people), label: "Manage"),
           BottomNavigationBarItem(icon: Icon(Icons.payments), label: "Billing"),
         ],

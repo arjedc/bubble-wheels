@@ -128,7 +128,7 @@ class OwnerProfileScreen extends StatelessWidget {
             color: Colors.orange.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: const Text("UNPAID", style: TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
+          child: const Text("UNPAID", style: TextStyle(color: Colors.orange, fontSize: 11, fontWeight: FontWeight.bold)),
         ),
         onTap: () {
           // Show payment details

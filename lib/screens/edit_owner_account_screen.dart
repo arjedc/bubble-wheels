@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:carwash_app/colors.dart';
@@ -97,7 +98,7 @@ class _EditOwnerAccountScreenState extends State<EditOwnerAccountScreen> {
         });
       }
     } on FirebaseAuthException catch (e) {
-      setState(() => _errorMessage = 'Error: ${e.message}');
+      setState(() => _errorMessage = friendlyError(e));
     } catch (e) {
       setState(() => _errorMessage = 'Error updating email: $e');
     } finally {
@@ -149,7 +150,7 @@ class _EditOwnerAccountScreenState extends State<EditOwnerAccountScreen> {
         });
       }
     } on FirebaseAuthException catch (e) {
-      setState(() => _errorMessage = 'Error: ${e.message}');
+      setState(() => _errorMessage = friendlyError(e));
     } catch (e) {
       setState(() => _errorMessage = 'Error updating password: $e');
     } finally {

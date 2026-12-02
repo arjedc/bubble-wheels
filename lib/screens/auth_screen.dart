@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../colors.dart';
@@ -172,19 +173,9 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) {
-        String errorMessage = 'Authentication failed';
-
-        if (e.code == 'weak-password') {
-          errorMessage = 'Password is too weak (min 6 characters)';
-        } else if (e.code == 'email-already-in-use') {
-          errorMessage = 'Email is already registered';
-        } else if (e.code == 'invalid-email') {
-          errorMessage = 'Invalid email address';
-        } else if (e.code == 'user-not-found') {
-          errorMessage = 'User not found. Please check your email or sign up';
-        } else if (e.code == 'wrong-password') {
-          errorMessage = 'Incorrect password';
-        }
+        // Covers 'invalid-credential', which newer Firebase projects return
+        // for both a wrong password and an unknown email.
+        final errorMessage = friendlyError(e);
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -198,7 +189,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text(friendlyError(e)),
             backgroundColor: Colors.red[700],
           ),
         );

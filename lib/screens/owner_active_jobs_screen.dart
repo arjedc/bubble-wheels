@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import '../constants/booking_status.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -120,8 +121,7 @@ class _OwnerActiveJobsScreenState extends State<OwnerActiveJobsScreen> {
                 children: [
                   Icon(Icons.error_outline, size: 60, color: Colors.red[300]),
                   const SizedBox(height: 16),
-                  Text(
-                    'Error loading jobs: ${snapshot.error}',
+                  Text('Error loading jobs. ${friendlyError(snapshot.error)}',
                     style: TextStyle(fontSize: 14, color: Colors.red[600]),
                     textAlign: TextAlign.center,
                   ),
@@ -446,7 +446,7 @@ class _OwnerActiveJobsScreenState extends State<OwnerActiveJobsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error updating status: $e'),
+            content: Text('Error updating status. ${friendlyError(e)}'),
             backgroundColor: Colors.red,
           ),
         );

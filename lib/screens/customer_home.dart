@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import '../constants/booking_status.dart';
 import 'package:carwash_app/colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -675,7 +676,7 @@ class TransactionHistoryWidget extends StatelessWidget {
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text("Error: ${snapshot.error}"));
+            return Center(child: Text(friendlyError(snapshot.error)));
           }
           
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -832,7 +833,7 @@ class TransactionHistoryWidget extends StatelessWidget {
                             color: status.toLowerCase() == 'completed'
                                 ? Colors.green
                                 : Colors.red,
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -944,7 +945,7 @@ class _ProfileWidgetState extends State<ProfileWidget> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error updating avatar: $e"), backgroundColor: Colors.red),
+        SnackBar(content: Text('Error updating avatar. ${friendlyError(e)}'), backgroundColor: Colors.red),
       );
     }
   }

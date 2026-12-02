@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/friendly_error.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:carwash_app/colors.dart';
 
@@ -41,7 +42,7 @@ class _OwnerJobTrackingScreenState extends State<OwnerJobTrackingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error updating status: $e'),
+            content: Text('Error updating status. ${friendlyError(e)}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -102,7 +103,7 @@ class _OwnerJobTrackingScreenState extends State<OwnerJobTrackingScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(content: Text(friendlyError(e))),
         );
       }
     } finally {

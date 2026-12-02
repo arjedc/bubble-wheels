@@ -24,217 +24,153 @@ class _AdminStatsSectionState extends State<AdminStatsSection> {
 
   Future<void> _loadDashboardData() async {
     try {
-      // Get active partners count
-      final partnersSnapshot = await FirebaseFirestore.instance
+      final users = FirebaseFirestore.instance
           .collection('users')
-          .where('role', isEqualTo: 'provider')
-          .where('accountStatus', isEqualTo: 'active')
-          .get();
-
-      // Get system alerts (disabled accounts)
-      final alertsSnapshot = await FirebaseFirestore.instance
-          .collection('users')
-          .where('role', isEqualTo: 'provider')
-          .where('accountStatus', isEqualTo: 'disabled')
-          .get();
-
+          .where('role', isEqualTo: 'provider');
+      final partners =
+          await users.where('accountStatus', isEqualTo: 'active').get();
+      // Disabled owner accounts are what the admin may need to act on.
+      final alerts =
+          await users.where('accountStatus', isEqualTo: 'disabled').get();
+      if (!mounted) return;
       setState(() {
-        activePartners = partnersSnapshot.docs.length;
-        systemAlerts = alertsSnapshot.docs.length;
+        activePartners = partners.docs.length;
+        systemAlerts = alerts.docs.length;
       });
     } catch (e) {
-      print('Error loading dashboard data: $e');
+      debugPrint('Error loading dashboard data: $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final name = currentUser?.email?.split('@').first ?? 'Admin';
     return Container(
       color: AppColors.softWhite,
-      child: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            floating: true,
-            pinned: true,
-            flexibleSpace: FlexibleSpaceBar(
-              background: _buildAtAGlanceHeader(),
+      child: RefreshIndicator(
+        onRefresh: _loadDashboardData,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+          children: [
+            Text(
+              'Welcome back, $name',
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateBlue,
+              ),
             ),
-            expandedHeight: 80,
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _buildInsightCardsGrid(),
-                const SizedBox(height: 32),
-              ]),
+            const SizedBox(height: 4),
+            const Text(
+              "Here's how the business is doing.",
+              style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
             ),
-          ),
-        ],
+            const SizedBox(height: 20),
+            _buildInsightCardsGrid(),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildAtAGlanceHeader() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.slateBlue.withValues(alpha: 0.95),
-            AppColors.slateBlue.withValues(alpha: 0.85),
-          ],
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Welcome back, ${currentUser?.email?.split('@').first ?? 'Admin'}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white70,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  /// Bookings may store the price as amount, totalAmount or totalPrice.
+  static double _bookingAmount(Map<String, dynamic> d) =>
+      ((d['amount'] ?? d['totalAmount'] ?? d['totalPrice'] ?? 0) as num)
+          .toDouble();
 
   Widget _buildInsightCardsGrid() {
-    return Column(
-      children: [
-        // First Row: Total Revenue & Active Partners
-        Row(
+    return StreamBuilder<QuerySnapshot>(
+      stream:
+          FirebaseFirestore.instance
+              .collection('bookings')
+              .where('status', isEqualTo: 'completed')
+              .snapshots(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs ?? const [];
+        final revenue = docs.fold<double>(
+          0,
+          (sum, d) => sum + _bookingAmount(d.data() as Map<String, dynamic>),
+        );
+        final loading = !snapshot.hasData;
+
+        Widget row(Widget left, Widget right) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 12),
+              Expanded(child: right),
+            ],
+          ),
+        );
+
+        return Column(
           children: [
-            Expanded(
-              child: _buildTotalRevenueCard(),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: InsightCard(
+            row(
+              InsightCard(
+                title: 'Total Revenue',
+                value: loading ? '—' : '₱${revenue.toStringAsFixed(2)}',
+                subtitle: 'From completed washes',
+                icon: Icons.trending_up_rounded,
+                iconColor: AppColors.emeraldGreen,
+              ),
+              InsightCard(
                 title: 'Active Partners',
                 value: '$activePartners',
-                subtitle: 'Online',
+                subtitle: 'Approved owners',
                 icon: Icons.people_outline_rounded,
-                iconColor: AppColors.slateBlue,
-                statusIndicator: _buildStatusIndicator(),
-                gradient: [
-                  AppColors.slateBlue.withValues(alpha: 0.08),
-                  AppColors.slateBlue.withValues(alpha: 0.02),
-                ],
+                iconColor: const Color(0xFF3B82F6),
+                statusIndicator:
+                    activePartners > 0 ? _buildStatusIndicator() : null,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        // Second Row: Growth Rate & System Alerts
-        Row(
-          children: [
-            Expanded(
-              child: InsightCard(
-                title: 'Growth Rate',
-                value: '+12.5%',
-                subtitle: 'This month',
-                icon: Icons.analytics_outlined,
+            const SizedBox(height: 12),
+            row(
+              InsightCard(
+                title: 'Completed Washes',
+                value: loading ? '—' : '${docs.length}',
+                subtitle: 'All time',
+                icon: Icons.local_car_wash_outlined,
                 iconColor: const Color(0xFF8B5CF6),
-                hasSparkline: true,
-                gradient: [
-                  const Color(0xFF8B5CF6).withValues(alpha: 0.08),
-                  const Color(0xFF8B5CF6).withValues(alpha: 0.02),
-                ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: InsightCard(
+              InsightCard(
                 title: 'System Alerts',
                 value: '$systemAlerts',
-                subtitle: systemAlerts > 0 ? 'Requires attention' : 'All clear',
+                subtitle:
+                    systemAlerts > 0 ? 'Disabled owner accounts' : 'All clear',
                 icon: Icons.warning_amber_rounded,
-                iconColor: systemAlerts > 0 ? Colors.red : AppColors.emeraldGreen,
-                badgeValue: systemAlerts > 0 ? systemAlerts.toString() : null,
-                gradient: [
-                  (systemAlerts > 0 ? Colors.red : AppColors.emeraldGreen).withValues(alpha: 0.08),
-                  (systemAlerts > 0 ? Colors.red : AppColors.emeraldGreen).withValues(alpha: 0.02),
-                ],
+                iconColor:
+                    systemAlerts > 0 ? Colors.red : AppColors.emeraldGreen,
               ),
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 
   Widget _buildStatusIndicator() {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppColors.emeraldGreen,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.emeraldGreen.withValues(alpha: 0.5),
-                blurRadius: 4,
-                spreadRadius: 0,
-              ),
-            ],
           ),
         ),
         const SizedBox(width: 6),
-        Text(
+        const Text(
           'Active',
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
             color: AppColors.emeraldGreen,
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildTotalRevenueCard() {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('bookings')
-          .where('status', isEqualTo: 'completed')
-          .snapshots(),
-      builder: (context, snapshot) {
-        double totalRevenue = 0;
-
-        if (snapshot.hasData) {
-          for (var doc in snapshot.data!.docs) {
-            var data = doc.data() as Map<String, dynamic>;
-            double amount = (data['amount'] ?? 0).toDouble();
-            totalRevenue += amount;
-          }
-        }
-
-        return InsightCard(
-          title: 'Total Revenue',
-          value: '₱${totalRevenue.toStringAsFixed(2)}',
-          icon: Icons.trending_up_rounded,
-          iconColor: AppColors.emeraldGreen,
-          gradient: [
-            AppColors.emeraldGreen.withValues(alpha: 0.08),
-            AppColors.emeraldGreen.withValues(alpha: 0.02),
-          ],
-        );
-      },
     );
   }
 }
@@ -277,89 +213,81 @@ class InsightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: gradient ?? [
-                Colors.white.withValues(alpha: 0.7),
-                Colors.white.withValues(alpha: 0.4),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.3),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: gradient ?? [Colors.white, Colors.white],
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Header with Icon and Badge
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Header with Icon and Badge
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: iconColor, size: 22),
+                  ),
+                  if (badgeValue != null)
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: iconColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      child: Icon(
-                        icon,
-                        color: iconColor,
-                        size: 22,
+                      decoration: BoxDecoration(
+                        color: iconColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        badgeValue!,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: iconColor,
+                        ),
                       ),
                     ),
-                    if (badgeValue != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: iconColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          badgeValue!,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: iconColor,
-                          ),
-                        ),
-                      ),
-                  ],
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Title
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF6B7280),
+                  letterSpacing: 0.3,
                 ),
-                const SizedBox(height: 16),
-                // Title
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF9CA3AF),
-                    letterSpacing: 0.3,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // Value
-                Text(
+              ),
+              const SizedBox(height: 8),
+              // Value
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
                   value,
+                  maxLines: 1,
                   style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
@@ -367,43 +295,33 @@ class InsightCard extends StatelessWidget {
                     letterSpacing: -1,
                   ),
                 ),
-                const SizedBox(height: 12),
-                // Sparkline or Subtitle
-                if (hasSparkline)
-                  SimpleSparkline(
-                    data: [
-                      2,
-                      4,
-                      3,
-                      6,
-                      5,
-                      8,
-                      7,
-                      9,
-                      6,
-                      10,
-                      12
-                    ],
-                    color: iconColor,
-                    height: 32,
-                  )
-                else if (subtitle != null)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
+              ),
+              const SizedBox(height: 12),
+              // Sparkline or Subtitle
+              if (hasSparkline)
+                SimpleSparkline(
+                  data: [2, 4, 3, 6, 5, 8, 7, 9, 6, 10, 12],
+                  color: iconColor,
+                  height: 32,
+                )
+              else if (subtitle != null)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
                         subtitle!,
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xFFD1D5DB),
+                          color: Color(0xFF6B7280),
                         ),
                       ),
-                      if (statusIndicator != null) statusIndicator!,
-                    ],
-                  ),
-              ],
-            ),
+                    ),
+                    if (statusIndicator != null) statusIndicator!,
+                  ],
+                ),
+            ],
           ),
         ),
       ),
@@ -428,10 +346,7 @@ class SimpleSparkline extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size(double.infinity, height),
-      painter: SparklinePainter(
-        data: data,
-        color: color,
-      ),
+      painter: SparklinePainter(data: data, color: color),
     );
   }
 }
@@ -441,24 +356,23 @@ class SparklinePainter extends CustomPainter {
   final List<double> data;
   final Color color;
 
-  SparklinePainter({
-    required this.data,
-    required this.color,
-  });
+  SparklinePainter({required this.data, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
     if (data.isEmpty) return;
 
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    final paint =
+        Paint()
+          ..color = color
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
 
-    final fillPaint = Paint()
-      ..color = color.withValues(alpha: 0.15)
-      ..style = PaintingStyle.fill;
+    final fillPaint =
+        Paint()
+          ..color = color.withValues(alpha: 0.15)
+          ..style = PaintingStyle.fill;
 
     double minValue = data.reduce((a, b) => a < b ? a : b);
     double maxValue = data.reduce((a, b) => a > b ? a : b);
@@ -469,14 +383,18 @@ class SparklinePainter extends CustomPainter {
     for (int i = 0; i < data.length; i++) {
       final x = (i / (data.length - 1)) * size.width;
       final normalizedY = (data[i] - minValue) / range;
-      final y = size.height - (normalizedY * (size.height * 0.7)) - (size.height * 0.15);
+      final y =
+          size.height -
+          (normalizedY * (size.height * 0.7)) -
+          (size.height * 0.15);
       points.add(Offset(x, y));
     }
 
     // Draw filled area
-    final path = Path()
-      ..moveTo(points[0].dx, size.height)
-      ..lineTo(points[0].dx, points[0].dy);
+    final path =
+        Path()
+          ..moveTo(points[0].dx, size.height)
+          ..lineTo(points[0].dx, points[0].dy);
 
     for (int i = 1; i < points.length; i++) {
       path.lineTo(points[i].dx, points[i].dy);
@@ -493,11 +411,7 @@ class SparklinePainter extends CustomPainter {
 
     // Draw points
     for (final point in points) {
-      canvas.drawCircle(
-        point,
-        1.5,
-        paint,
-      );
+      canvas.drawCircle(point, 1.5, paint);
     }
   }
 
