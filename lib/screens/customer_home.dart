@@ -134,6 +134,7 @@ class HomeContentWidget extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.lightBg,
         surfaceTintColor: AppColors.lightBg,
         elevation: 0,
@@ -465,6 +466,7 @@ class MyBookingsWidget extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.lightBg,
         surfaceTintColor: AppColors.lightBg,
         elevation: 0,
@@ -567,7 +569,7 @@ class _BookingCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => BookingDetailsScreen(bookingData: data)),
+          MaterialPageRoute(builder: (_) => BookingDetailsScreen(bookingData: data, bookingId: doc.id)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),

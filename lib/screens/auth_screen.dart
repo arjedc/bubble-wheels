@@ -317,6 +317,17 @@ class _AuthScreenState extends State<AuthScreen> {
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
         ),
+        keyboardType: label.contains('Email') ? TextInputType.emailAddress : (label.contains('Phone') ? TextInputType.phone : null),
+        autocorrect: false,
+        validator: (v) {
+          final t = (v ?? '').trim();
+          if (t.isEmpty) return 'Enter your ${label.toLowerCase()}';
+          if (label.contains('Email') && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) {
+            return "That email doesn't look right";
+          }
+          if (isPass && !isLogin && t.length < 6) return 'Use at least 6 characters';
+          return null;
+        },
         onSaved: onSave,
       ),
     );

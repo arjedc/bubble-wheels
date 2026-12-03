@@ -4,6 +4,7 @@ import '../constants/booking_status.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:carwash_app/colors.dart';
+import 'customer_home.dart' show customerTab;
 
 /// New Bulletproof Booking Screen
 /// Customers select individual tasks from a service and book with mandatory date/time
@@ -72,10 +73,15 @@ class _BookingScreenState extends State<BookingScreen> {
     return 0.0;
   }
 
-  /// Calculate total from selected tasks
+  List get _checklist => (widget.serviceData['checklist'] as List?) ?? const [];
+
+  /// Services without a checklist are booked as a whole at their listed price.
+  bool get _wholeService => _checklist.isEmpty;
+
   double _calculateTotal() {
+    if (_wholeService) return _safeDoubleValue(widget.serviceData['totalPrice']);
     double total = 0.0;
-    final checklist = (widget.serviceData['checklist'] as List?) ?? [];
+    final checklist = _checklist;
     
     for (int i = 0; i < checklist.length; i++) {
       if (selectedTasks[i] ?? false) {
@@ -109,19 +115,29 @@ class _BookingScreenState extends State<BookingScreen> {
       initialTime: TimeOfDay.now(),
     );
     
-    if (picked != null) {
-      setState(() => selectedTime = picked);
+    if (picked == null) return;
+    setState(() => selectedTime = picked);
+    if (_timeHasPassed() && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That time has already passed today. Pick a later time.')),
+      );
     }
+  }
+
+  bool _timeHasPassed() {
+    final d = selectedDate, t = selectedTime;
+    if (d == null || t == null) return false;
+    return DateTime(d.year, d.month, d.day, t.hour, t.minute).isBefore(DateTime.now());
   }
 
   /// Validate booking before submission
   bool _canBook() {
     // Must select at least one task
-    final hasSelectedTask = selectedTasks.values.any((selected) => selected);
+    final hasSelectedTask = _wholeService || selectedTasks.values.any((selected) => selected);
     // Must select date
     final hasDate = selectedDate != null;
     // Must select time
-    final hasTime = selectedTime != null;
+    final hasTime = selectedTime != null && !_timeHasPassed();
     // Must enter address
     final hasAddress = _addressController.text.trim().isNotEmpty;
     
@@ -171,6 +187,13 @@ class _BookingScreenState extends State<BookingScreen> {
       final List<Map<String, dynamic>> selectedTasksList = [];
       final checklist = (widget.serviceData['checklist'] as List?) ?? [];
       
+      if (_wholeService) {
+        selectedTasksList.add({
+          'taskIndex': 0,
+          'task': (widget.serviceData['serviceName'] as String?) ?? (widget.serviceData['name'] as String?) ?? 'Service',
+          'price': _calculateTotal(),
+        });
+      }
       for (int i = 0; i < checklist.length; i++) {
         if (selectedTasks[i] ?? false) {
           final taskData = checklist[i] as Map<String, dynamic>?;
@@ -237,7 +260,7 @@ class _BookingScreenState extends State<BookingScreen> {
           ),
         );
 
-        // Navigate back
+        customerTab.value = 1;
         Navigator.pop(context);
       }
     } catch (e) {
@@ -360,7 +383,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       Icon(Icons.task_alt_outlined, size: 48, color: Colors.grey[300]),
                       const SizedBox(height: 12),
                       Text(
-                        'No tasks available for this service',
+                        'This service is booked as a whole',
                         style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                       ),
                     ],
@@ -520,6 +543,8 @@ class _BookingScreenState extends State<BookingScreen> {
             // Address Input Field
             TextField(
               controller: _addressController,
+              // Rebuild so the Book button enables as soon as an address is typed.
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 labelText: 'Service Address',
                 hintText: 'Enter your complete address',
@@ -595,12 +620,19 @@ class _BookingScreenState extends State<BookingScreen> {
                       color: AppColors.textMain,
                     ),
                   ),
-                  Text(
-                    '₱${totalPrice.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryBlue,
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '₱${totalPrice.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryBlue,
+                        ),
+                      ),
                     ),
                   ),
                 ],

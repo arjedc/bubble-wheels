@@ -20,6 +20,7 @@ class ActiveTrackingScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.lightBg,
         elevation: 0,
         centerTitle: false,
