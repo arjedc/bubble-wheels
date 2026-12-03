@@ -238,7 +238,7 @@ class _ServiceDetailBookingPageState extends State<ServiceDetailBookingPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✓ Booking confirmed! Check tracking for updates'),
+            content: Text('Booking confirmed! Check tracking for updates'),
             backgroundColor: Colors.green,
           ),
         );

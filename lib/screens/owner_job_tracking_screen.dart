@@ -32,7 +32,7 @@ class _OwnerJobTrackingScreenState extends State<OwnerJobTrackingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✓ Updated to: $newStatus'),
+            content: Text('Updated to: $newStatus'),
             backgroundColor: Colors.green,
             duration: const Duration(milliseconds: 1500),
           ),
@@ -89,7 +89,7 @@ class _OwnerJobTrackingScreenState extends State<OwnerJobTrackingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✓ Service Completed! You are now available.'),
+            content: Text('Service Completed! You are now available.'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),

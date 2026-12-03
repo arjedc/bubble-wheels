@@ -63,13 +63,6 @@ class AdminBillingSection extends StatelessWidget {
                   color: isOverdue ? Colors.red.shade200 : (isPaid ? Colors.green.shade200 : Colors.orange.shade200),
                   width: 2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  )
-                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -107,7 +100,7 @@ class AdminBillingSection extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              isPaid ? '✓ PAID' : '✗ UNPAID',
+                              isPaid ? 'PAID' : 'UNPAID',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,

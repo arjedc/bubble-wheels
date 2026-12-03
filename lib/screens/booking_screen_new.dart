@@ -4,10 +4,10 @@ import '../constants/booking_status.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:carwash_app/colors.dart';
+import 'package:intl/intl.dart';
+import 'customer_home.dart' show customerTab;
 
-/// New Bulletproof Booking Screen
-/// Customers select individual tasks from a service and book with mandatory date/time
-/// All data is NULL-SAFE with proper fallbacks
+/// Customer picks tasks, a day, a time slot, address and vehicle, then books.
 class BookingScreen extends StatefulWidget {
   final String serviceId;
   final String providerId;
@@ -30,20 +30,11 @@ class _BookingScreenState extends State<BookingScreen> {
   TimeOfDay? selectedTime;
   final TextEditingController _addressController = TextEditingController();
   
-  // Vehicle selection
   String selectedVehicle = 'Sedan';
-  final List<String> vehicleTypes = [
-    'Sedan',
-    'Hatchback',
-    'MPV (Multi-Purpose Vehicle)',
-    'SUV (Sport Utility Vehicle)',
-    'Crossover',
-    'Pickup Truck',
-    'Van',
-    'Luxury Car',
-    'Electric Car (EV)',
-    'Hybrid Car',
-  ];
+  static const vehicleTypes = ['Sedan', 'Hatchback', 'SUV', 'Crossover', 'MPV', 'Pickup', 'Van', 'Motorcycle'];
+
+  // Bookable hours, on the hour.
+  static const _slotHours = [8, 9, 10, 11, 13, 14, 15, 16, 17];
   
   // Selected tasks (modular - customer picks individual tasks)
   final Map<int, bool> selectedTasks = {};
@@ -72,10 +63,15 @@ class _BookingScreenState extends State<BookingScreen> {
     return 0.0;
   }
 
-  /// Calculate total from selected tasks
+  List get _checklist => (widget.serviceData['checklist'] as List?) ?? const [];
+
+  /// Services without a checklist are booked as a whole at their listed price.
+  bool get _wholeService => _checklist.isEmpty;
+
   double _calculateTotal() {
+    if (_wholeService) return _safeDoubleValue(widget.serviceData['totalPrice']);
     double total = 0.0;
-    final checklist = (widget.serviceData['checklist'] as List?) ?? [];
+    final checklist = _checklist;
     
     for (int i = 0; i < checklist.length; i++) {
       if (selectedTasks[i] ?? false) {
@@ -88,36 +84,9 @@ class _BookingScreenState extends State<BookingScreen> {
     return total;
   }
 
-  /// Date picker - future dates only
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 30)),
-    );
-    
-    if (picked != null) {
-      setState(() => selectedDate = picked);
-    }
-  }
-
-  /// Time picker - any time
-  Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.now(),
-    );
-    
-    if (picked != null) {
-      setState(() => selectedTime = picked);
-    }
-  }
-
   /// Validate booking before submission
   bool _canBook() {
-    // Must select at least one task
-    final hasSelectedTask = selectedTasks.values.any((selected) => selected);
+    final hasSelectedTask = _wholeService || selectedTasks.values.any((selected) => selected);
     // Must select date
     final hasDate = selectedDate != null;
     // Must select time
@@ -171,6 +140,13 @@ class _BookingScreenState extends State<BookingScreen> {
       final List<Map<String, dynamic>> selectedTasksList = [];
       final checklist = (widget.serviceData['checklist'] as List?) ?? [];
       
+      if (_wholeService) {
+        selectedTasksList.add({
+          'taskIndex': 0,
+          'task': (widget.serviceData['serviceName'] as String?) ?? (widget.serviceData['name'] as String?) ?? 'Service',
+          'price': _calculateTotal(),
+        });
+      }
       for (int i = 0; i < checklist.length; i++) {
         if (selectedTasks[i] ?? false) {
           final taskData = checklist[i] as Map<String, dynamic>?;
@@ -231,13 +207,9 @@ class _BookingScreenState extends State<BookingScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✓ Booking confirmed!'),
-            backgroundColor: Colors.green,
-          ),
+          const SnackBar(content: Text('Booked. You can follow it in Tracking.')),
         );
-
-        // Navigate back
+        customerTab.value = 1;
         Navigator.pop(context);
       }
     } catch (e) {
@@ -285,362 +257,211 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
+  /// What's still missing, in the order the form asks for it.
+  String? _missingStep() {
+    if (!_wholeService && !selectedTasks.values.any((v) => v)) return 'Choose at least one task';
+    if (selectedDate == null) return 'Choose a day';
+    if (selectedTime == null) return 'Choose a time';
+    if (_addressController.text.trim().isEmpty) return 'Add your address';
+    return null;
+  }
+
+  bool _slotPassed(int hour) {
+    final d = selectedDate;
+    if (d == null) return false;
+    final now = DateTime.now();
+    final sameDay = d.year == now.year && d.month == now.month && d.day == now.day;
+    // Need at least an hour's notice for today's slots.
+    return sameDay && hour <= now.hour;
+  }
+
   @override
   Widget build(BuildContext context) {
     final serviceName = (widget.serviceData['name'] as String?) ?? (widget.serviceData['serviceName'] as String?) ?? 'Service';
     final description = (widget.serviceData['description'] as String?) ?? (widget.serviceData['serviceDescription'] as String?) ?? '';
-    final checklistRaw = (widget.serviceData['checklist'] as List?) ?? [];
-    final checklist = checklistRaw.whereType<Map<String, dynamic>>().toList();
-    final totalPrice = _calculateTotal();
+    final checklist = _checklist.whereType<Map<String, dynamic>>().toList();
+    final total = _calculateTotal();
+    final missing = _missingStep();
+    final today = DateUtils.dateOnly(DateTime.now());
+    final days = List.generate(7, (i) => today.add(Duration(days: i)));
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryBlue,
-        title: Text(
-          serviceName,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: SafeArea(top: false, child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Service Header
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.primaryBlue.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-              ),
+      appBar: AppBar(title: const Text('Book a wash')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        children: [
+          Text(serviceName, style: Theme.of(context).textTheme.headlineSmall),
+          if (description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(description, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
+          ],
+
+          if (!_wholeService) ...[
+            const _SectionLabel('What should we do?'),
+            Card(
               child: Column(
+                children: [
+                  for (final (i, task) in checklist.indexed) ...[
+                    if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                    CheckboxListTile(
+                      value: selectedTasks[i] ?? false,
+                      onChanged: (v) => setState(() => selectedTasks[i] = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text((task['task'] as String?) ?? 'Task ${i + 1}'),
+                      secondary: Text('₱${_safeDoubleValue(task['price']).toStringAsFixed(0)}',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+
+          const _SectionLabel('Day'),
+          SizedBox(
+            height: 64,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: days.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                final day = days[i];
+                final selected = selectedDate != null && DateUtils.isSameDay(selectedDate, day);
+                return _DayChip(
+                  top: i == 0 ? 'Today' : DateFormat('EEE').format(day),
+                  bottom: DateFormat('d MMM').format(day),
+                  selected: selected,
+                  onTap: () => setState(() {
+                    selectedDate = day;
+                    if (selectedTime != null && _slotPassed(selectedTime!.hour)) selectedTime = null;
+                  }),
+                );
+              },
+            ),
+          ),
+
+          const _SectionLabel('Time'),
+          if (selectedDate == null)
+            const Text('Pick a day first.', style: TextStyle(color: AppColors.textSecondary))
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final h in _slotHours)
+                  ChoiceChip(
+                    label: Text(TimeOfDay(hour: h, minute: 0).format(context)),
+                    selected: selectedTime?.hour == h,
+                    onSelected: _slotPassed(h) ? null : (_) => setState(() => selectedTime = TimeOfDay(hour: h, minute: 0)),
+                  ),
+              ],
+            ),
+
+          const _SectionLabel('Where?'),
+          TextField(
+            controller: _addressController,
+            onChanged: (_) => setState(() {}),
+            textCapitalization: TextCapitalization.words,
+            minLines: 1,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              hintText: 'House no., street, barangay, city',
+              prefixIcon: Icon(Icons.place_outlined),
+            ),
+          ),
+
+          const _SectionLabel('Vehicle'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final v in vehicleTypes)
+                ChoiceChip(
+                  label: Text(v),
+                  selected: selectedVehicle == v,
+                  onSelected: (_) => setState(() => selectedVehicle = v),
+                ),
+            ],
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE8EDF2))),
+          ),
+          child: Row(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    serviceName,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textMain,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    description,
-                    style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-                  ),
+                  const Text('Total', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                  Text('₱${total.toStringAsFixed(0)}',
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textMain)),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
-
-            // Tasks Selection Header
-            Text(
-              'Select Tasks (${selectedTasks.values.where((v) => v).length} selected)',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textMain,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // BULLETPROOF: Show tasks or empty state
-            if (checklist.isEmpty)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Column(
-                    children: [
-                      Icon(Icons.task_alt_outlined, size: 48, color: Colors.grey[300]),
-                      const SizedBox(height: 12),
-                      Text(
-                        'No tasks available for this service',
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                      ),
-                    ],
-                  ),
-                )
-              )
-            else
-              Column(
-                children: List.generate(checklist.length, (index) {
-                  final taskData = checklist[index] as Map<String, dynamic>?;
-                  if (taskData == null) return const SizedBox();
-
-                  final taskName = (taskData['task'] as String?) ?? 'Task $index';
-                  final taskPrice = _safeDoubleValue(taskData['price']);
-                  final isSelected = selectedTasks[index] ?? false;
-
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: CheckboxListTile(
-                      value: isSelected,
-                      onChanged: (value) {
-                        setState(() {
-                          selectedTasks[index] = value ?? false;
-                        });
-                      },
-                      title: Text(
-                        taskName,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: isSelected ? AppColors.primaryBlue : AppColors.textMain,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '₱${taskPrice.toStringAsFixed(0)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryBlue,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            const SizedBox(height: 24),
-
-            // Date & Time Selection
-            Text(
-              'Schedule Your Booking',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textMain,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Date Picker
-            GestureDetector(
-              onTap: _pickDate,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: selectedDate != null ? AppColors.primaryBlue : Colors.grey[300] ?? Colors.grey,
-                    width: selectedDate != null ? 2 : 1,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  color: Colors.white,
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.calendar_today, color: AppColors.primaryBlue),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Select Date',
-                            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            selectedDate != null
-                                ? '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}'
-                                : 'Tap to choose',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: selectedDate != null ? AppColors.textMain : Colors.grey[500],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.arrow_forward,
-                      color: selectedDate != null ? AppColors.primaryBlue : Colors.grey[400],
-                    ),
-                  ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: FilledButton(
+                  onPressed: missing == null && !isLoading ? _submitBooking : null,
+                  child: isLoading
+                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                      : Text(missing ?? 'Book'),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-
-            // Time Picker
-            GestureDetector(
-              onTap: _pickTime,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: selectedTime != null ? AppColors.primaryBlue : Colors.grey[300] ?? Colors.grey,
-                    width: selectedTime != null ? 2 : 1,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  color: Colors.white,
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.schedule, color: AppColors.primaryBlue),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Select Time',
-                            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            selectedTime != null
-                                ? selectedTime!.format(context)
-                                : 'Tap to choose',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: selectedTime != null ? AppColors.textMain : Colors.grey[500],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.arrow_forward,
-                      color: selectedTime != null ? AppColors.primaryBlue : Colors.grey[400],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Address Input Field
-            TextField(
-              controller: _addressController,
-              decoration: InputDecoration(
-                labelText: 'Service Address',
-                hintText: 'Enter your complete address',
-                prefixIcon: const Icon(Icons.location_on, color: AppColors.primaryBlue),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey[300] ?? Colors.grey, width: 1),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.primaryBlue, width: 2),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              ),
-              maxLines: 2,
-              minLines: 1,
-            ),
-            const SizedBox(height: 24),
-
-            // Vehicle Type Selection
-            Text(
-              'Vehicle Type',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textMain,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey[300] ?? Colors.grey, width: 1),
-                borderRadius: BorderRadius.circular(12),
-                color: Colors.white,
-              ),
-              child: DropdownButton<String>(
-                value: selectedVehicle,
-                isExpanded: true,
-                underline: const SizedBox(),
-                items: vehicleTypes.map((String vehicle) {
-                  return DropdownMenuItem<String>(
-                    value: vehicle,
-                    child: Text(vehicle),
-                  );
-                }).toList(),
-                onChanged: (String? newValue) {
-                  if (newValue != null) {
-                    setState(() => selectedVehicle = newValue);
-                  }
-                },
-              ),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.primaryBlue.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Total Amount',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textMain,
-                    ),
-                  ),
-                  Text(
-                    '₱${totalPrice.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryBlue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Book Button - DISABLED until all mandatory fields selected
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: _canBook() && !isLoading ? _submitBooking : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _canBook() ? AppColors.primaryBlue : Colors.grey[400],
-                  disabledBackgroundColor: Colors.grey[400],
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: isLoading
-                    ? const SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: CircularProgressIndicator(color: Colors.white),
-                      )
-                    : Text(
-                        _canBook()
-                            ? 'Confirm Booking'
-                            : 'Select date, time & tasks',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: _canBook() ? Colors.white : Colors.grey[600],
-                        ),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
+            ],
+          ),
         ),
-      )),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 28, bottom: 10),
+        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+      );
+}
+
+class _DayChip extends StatelessWidget {
+  final String top;
+  final String bottom;
+  final bool selected;
+  final VoidCallback onTap;
+  const _DayChip({required this.top, required this.bottom, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.primaryBlue : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: selected ? AppColors.primaryBlue : const Color(0xFFDCE3EA)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: SizedBox(
+          width: 68,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(top, style: TextStyle(fontSize: 12, color: selected ? Colors.white70 : AppColors.textSecondary)),
+              const SizedBox(height: 2),
+              Text(bottom,
+                  style: TextStyle(fontWeight: FontWeight.w600, color: selected ? Colors.white : AppColors.textMain)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

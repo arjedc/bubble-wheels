@@ -221,7 +221,7 @@ class _MultiServiceBookingScreenState extends State<MultiServiceBookingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✓ Booking confirmed! Check tracking for live updates'),
+            content: Text('Booking confirmed! Check tracking for live updates'),
             backgroundColor: Colors.green,
           ),
         );

@@ -46,7 +46,7 @@ class _CustomizeProfileScreenState extends State<CustomizeProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Profile updated successfully!"),
+            content: Text("Profile updated."),
             backgroundColor: Colors.green,
           ),
         );
@@ -71,7 +71,7 @@ class _CustomizeProfileScreenState extends State<CustomizeProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("Password updated successfully!"),
+            content: Text("Password updated."),
             backgroundColor: Colors.green,
           ),
         );

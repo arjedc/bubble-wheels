@@ -62,13 +62,6 @@ class AdminManagement extends StatelessWidget {
                   color: isDisabled ? Colors.red.shade200 : Colors.blue.shade100,
                   width: 2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  )
-                ],
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),

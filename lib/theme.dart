@@ -17,7 +17,7 @@ ThemeData buildAppTheme() {
 
   final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   const buttonSize = Size(64, 48); // 48dp is Android's minimum touch target
-  const buttonText = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+  const buttonText = TextStyle(fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'Roboto');
 
   return ThemeData(
     useMaterial3: true,

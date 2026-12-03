@@ -101,10 +101,8 @@ class PendingRequestsScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE8EDF2)),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10),
-        ],
       ),
       child: Column(
         children: [
@@ -112,11 +110,7 @@ class PendingRequestsScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.primaryBlue.withValues(alpha: 0.08), AppColors.primaryBlue.withValues(alpha: 0.03)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: AppColors.primaryBlue.withValues(alpha: 0.08),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(16),
                 topRight: Radius.circular(16),
@@ -313,7 +307,7 @@ class PendingRequestsScreen extends StatelessWidget {
             children: [
               Icon(Icons.check_circle, color: Colors.green, size: 20),
               SizedBox(width: 8),
-              Text("✓ COMPLETED", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+              Text("COMPLETED", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
             ],
           ),
         );
@@ -329,7 +323,7 @@ class PendingRequestsScreen extends StatelessWidget {
             children: [
               Icon(Icons.cancel, color: Colors.red, size: 20),
               SizedBox(width: 8),
-              Text("✗ REJECTED", style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+              Text("REJECTED", style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
             ],
           ),
         );

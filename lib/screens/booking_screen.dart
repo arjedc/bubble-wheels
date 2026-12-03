@@ -153,7 +153,7 @@ class _BookingScreenState extends State<BookingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text("✓ Booking confirmed! Tracking your wash now."),
+            content: Text("Booking confirmed! Tracking your wash now."),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),
@@ -205,8 +205,8 @@ class _BookingScreenState extends State<BookingScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
+                border: Border.all(color: const Color(0xFFE8EDF2)),
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

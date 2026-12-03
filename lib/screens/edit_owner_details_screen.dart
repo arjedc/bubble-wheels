@@ -242,7 +242,6 @@ class _EditOwnerDetailsScreenState extends State<EditOwnerDetailsScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.2)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8)],
       ),
       child: TextField(
         controller: controller,

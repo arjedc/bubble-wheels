@@ -541,7 +541,7 @@ Future<void> _acceptJob(BuildContext context, String bookingId, Map<String, dyna
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✓ Job accepted! You\'re now in tracking mode.'),
+          content: Text('Job accepted! You\'re now in tracking mode.'),
           backgroundColor: Colors.green,
         ),
       );
@@ -590,7 +590,7 @@ Future<void> _completeJob(BuildContext context, String bookingId, Map<String, dy
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✓ Job completed! You\'re now available for new bookings.'),
+          content: Text('Job completed! You\'re now available for new bookings.'),
           backgroundColor: Colors.green,
         ),
       );

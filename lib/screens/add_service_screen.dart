@@ -163,12 +163,12 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
             .add(serviceData);
 
         print(
-            '✓ Service created: ${docRef.id} with ${serviceTypes.length} tasks');
+            'Service created: ${docRef.id} with ${serviceTypes.length} tasks');
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('✓ Service created successfully!'),
+              content: Text('Service created.'),
               backgroundColor: Colors.green,
               duration: Duration(seconds: 2),
             ),
@@ -186,13 +186,13 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
 
         if (widget.editDoc != null) {
           await widget.editDoc!.reference.update(updateData);
-          print('✓ Service updated: ${widget.editDoc?.id ?? 'unknown'}');
+          print('Service updated: ${widget.editDoc?.id ?? 'unknown'}');
         }
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('✓ Service updated successfully!'),
+              content: Text('Service updated.'),
               backgroundColor: Colors.green,
               duration: Duration(seconds: 2),
             ),

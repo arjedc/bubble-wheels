@@ -20,6 +20,7 @@ class ActiveTrackingScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.lightBg,
         elevation: 0,
         centerTitle: false,
@@ -244,8 +245,8 @@ class ActiveTrackingScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE8EDF2)),
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,8 +377,8 @@ class ActiveTrackingScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE8EDF2)),
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Row(
         children: [

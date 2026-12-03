@@ -53,7 +53,7 @@ class _ServiceRatingScreenState extends State<ServiceRatingScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✓ Thank you for your rating!'),
+            content: Text('Thank you for your rating!'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),

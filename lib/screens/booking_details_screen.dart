@@ -2,11 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:carwash_app/colors.dart';
 import 'package:intl/intl.dart';
+import '../utils/friendly_error.dart';
 
 class BookingDetailsScreen extends StatelessWidget {
   final Map<String, dynamic> bookingData;
 
-  const BookingDetailsScreen({super.key, required this.bookingData});
+  /// When set and the booking is still pending, the customer can cancel it.
+  final String? bookingId;
+
+  const BookingDetailsScreen({super.key, required this.bookingData, this.bookingId});
+
+  Future<void> _cancel(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Cancel this booking?'),
+        content: const Text("The owner hasn't accepted it yet, so nothing has been charged."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red[700]),
+            child: const Text('Cancel booking'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    try {
+      await FirebaseFirestore.instance.collection('bookings').doc(bookingId).update({
+        'status': 'cancelled',
+        'cancelledBy': 'customer',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking cancelled.')));
+      Navigator.pop(context);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    }
+  }
 
   /// Safe field extraction with type-casting and null-coalescing
   String _safeString(dynamic value, {String defaultValue = 'N/A'}) {
@@ -77,6 +113,21 @@ class BookingDetailsScreen extends StatelessWidget {
         ),
       ),
       backgroundColor: AppColors.lightBg,
+      bottomNavigationBar: bookingId != null && bookingData['status'] == 'pending'
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: OutlinedButton(
+                  onPressed: () => _cancel(context),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red[700],
+                    side: BorderSide(color: Colors.red.shade200),
+                  ),
+                  child: const Text('Cancel booking'),
+                ),
+              ),
+            )
+          : null,
       body: SafeArea(top: false, child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -86,8 +137,8 @@ class BookingDetailsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
+                border: Border.all(color: const Color(0xFFE8EDF2)),
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
               ),
               child: Column(
                 children: [
@@ -123,8 +174,8 @@ class BookingDetailsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
+                border: Border.all(color: const Color(0xFFE8EDF2)),
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
               ),
               child: Column(
                 children: [
@@ -155,8 +206,8 @@ class BookingDetailsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
+                border: Border.all(color: const Color(0xFFE8EDF2)),
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

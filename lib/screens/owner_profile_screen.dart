@@ -41,7 +41,6 @@ class OwnerProfileScreen extends StatelessWidget {
                 Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 20)],
                   ),
                   child: const CircleAvatar(
                     radius: 50,
@@ -164,12 +163,6 @@ class OwnerProfileScreen extends StatelessWidget {
           color: isOverdue ? Colors.red.withValues(alpha: 0.3) : Colors.green.withValues(alpha: 0.3),
           width: 2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: (isOverdue ? Colors.red : Colors.green).withValues(alpha: 0.1),
-            blurRadius: 8,
-          ),
-        ],
       ),
       child: Row(
         children: [
@@ -191,7 +184,7 @@ class OwnerProfileScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isOverdue ? "⚠ PAYMENT OVERDUE" : "✓ Account Active",
+                  isOverdue ? "⚠ PAYMENT OVERDUE" : "Account Active",
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -225,8 +218,8 @@ class OwnerProfileScreen extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE8EDF2)),
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
       ),
       child: ListTile(
         leading: Icon(icon, color: isRed ? Colors.red : AppColors.primaryBlue, size: 22),

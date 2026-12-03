@@ -225,14 +225,8 @@ class _OwnerActiveJobsScreenState extends State<OwnerActiveJobsScreen> {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white,
-              (statusInfo['color'] as Color).withValues(alpha: 0.05),
-            ],
-          ),
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFE8EDF2)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -429,7 +423,7 @@ class _OwnerActiveJobsScreenState extends State<OwnerActiveJobsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    '✓ Updated to: ${statusInfo['label']}',
+                    'Updated to: ${statusInfo['label']}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),

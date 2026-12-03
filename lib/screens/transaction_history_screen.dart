@@ -81,11 +81,6 @@ class TransactionHistoryScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [AppColors.primaryBlue.withValues(alpha: 0.1), AppColors.primaryBlue.withValues(alpha: 0.05)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.2), width: 1),
                       ),
@@ -159,8 +154,8 @@ class TransactionHistoryScreen extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: Colors.white,
+                    border: Border.all(color: const Color(0xFFE8EDF2)),
                     borderRadius: BorderRadius.circular(14),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
                   ),
                   child: ListTile(
                     leading: Container(

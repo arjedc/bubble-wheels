@@ -47,13 +47,6 @@ class _OwnerMainNavState extends State<OwnerMainNav> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 8,
-              offset: const Offset(0, -2),
-            ),
-          ],
         ),
         child: BottomNavigationBar(
           currentIndex: _selectedIndex,
@@ -179,14 +172,8 @@ class OwnerProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
+                  border: Border.all(color: const Color(0xFFE8EDF2)),
                   borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
                 child: Row(
                   children: [
@@ -241,8 +228,8 @@ class OwnerProfileScreen extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
+              border: Border.all(color: const Color(0xFFE8EDF2)),
               borderRadius: BorderRadius.circular(12),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
             ),
             child: ListTile(
               leading: Icon(Icons.edit_outlined, color: AppColors.primaryBlue, size: 22),
@@ -300,8 +287,8 @@ class OwnerProfileScreen extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
+              border: Border.all(color: const Color(0xFFE8EDF2)),
               borderRadius: BorderRadius.circular(12),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
             ),
             child: ListTile(
               leading: Icon(Icons.receipt_long_outlined, color: AppColors.primaryBlue, size: 22),
@@ -436,7 +423,7 @@ class OwnerProfileScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isAccountEnabled ? "✓ Account Active" : "⚠ Account Disabled",
+                      isAccountEnabled ? "Account Active" : "⚠ Account Disabled",
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,

@@ -81,14 +81,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> with TickerProviderStat
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: Colors.white,
+              border: Border.all(color: const Color(0xFFE8EDF2)),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
             child: Row(
               children: [
@@ -249,8 +243,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> with TickerProviderStat
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE8EDF2)),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 5))],
       ),
       child: ExpansionTile(
         shape: const Border(), // Removes default divider lines

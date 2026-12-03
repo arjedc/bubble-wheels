@@ -57,7 +57,7 @@ class _EditOwnerAccountScreenState extends State<EditOwnerAccountScreen> {
             .update({'name': _nameController.text});
 
         setState(() {
-          _successMessage = '✓ Name updated successfully';
+          _successMessage = 'Name updated successfully';
           _errorMessage = null;
         });
 
@@ -89,7 +89,7 @@ class _EditOwnerAccountScreenState extends State<EditOwnerAccountScreen> {
         if (!mounted) return;
 
         setState(() {
-          _successMessage = '✓ Check ${_emailController.text.trim()} for a link to confirm the change';
+          _successMessage = 'Check ${_emailController.text.trim()} for a link to confirm the change';
           _errorMessage = null;
         });
 
@@ -137,7 +137,7 @@ class _EditOwnerAccountScreenState extends State<EditOwnerAccountScreen> {
         await user.updatePassword(_newPasswordController.text);
 
         setState(() {
-          _successMessage = '✓ Password changed successfully';
+          _successMessage = 'Password changed successfully';
           _errorMessage = null;
           _currentPasswordController.clear();
           _newPasswordController.clear();

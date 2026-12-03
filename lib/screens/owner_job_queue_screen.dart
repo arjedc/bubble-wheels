@@ -413,7 +413,7 @@ class _OwnerJobQueueScreenState extends State<OwnerJobQueueScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✓ Job accepted! Active job added to queue.'),
+            content: Text('Job accepted! Active job added to queue.'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),

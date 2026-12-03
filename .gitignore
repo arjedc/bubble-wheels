@@ -47,3 +47,4 @@ app.*.map.json
 # Local tooling output
 graphify-out/
 hs_err_pid*.log
+test_shots/out/

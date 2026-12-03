@@ -23,14 +23,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFF1F2937).withValues(alpha: 0.95),
-              const Color(0xFF1F2937).withValues(alpha: 0.85),
-            ],
-          ),
+          color: const Color(0xFF1F2937).withValues(alpha: 0.95),
         ),
         child: SafeArea(
           child: Padding(

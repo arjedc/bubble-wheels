@@ -134,6 +134,7 @@ class HomeContentWidget extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.lightBg,
         surfaceTintColor: AppColors.lightBg,
         elevation: 0,
@@ -161,58 +162,16 @@ class HomeContentWidget extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          FadeSlideIn(child: _HeroCard(name: name)),
-          const SizedBox(height: 16),
+          Text('Hi, $name', maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 4),
+          const Text('Pick a wash and we come to your address.', style: TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: 20),
           if (user != null) _ActiveBookingBanner(uid: user.uid),
           const SizedBox(height: 8),
           const Text('Available services', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textMain)),
           const SizedBox(height: 12),
           const _ServiceList(),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroCard extends StatelessWidget {
-  final String name;
-  const _HeroCard({required this.name});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryBlue, AppColors.accentBlue],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Hi, $name',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                Text('We come to you. Pick a wash below and book in under a minute.',
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 14, height: 1.35)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle),
-            child: const Icon(Icons.local_car_wash, color: Colors.white, size: 34),
-          ),
         ],
       ),
     );
@@ -309,8 +268,8 @@ class _ServiceList extends StatelessWidget {
           return const _InlineMessage(icon: Icons.local_car_wash_outlined, text: 'No services yet. Check back soon.');
         }
         return Column(children: [
-          for (final (i, doc) in services.indexed)
-            FadeSlideIn(key: ValueKey(doc.id), index: i + 1, child: Pressable(child: _ServiceCard(doc: doc))),
+          for (final doc in services)
+            Pressable(key: ValueKey(doc.id), child: _ServiceCard(doc: doc)),
         ]);
       },
     );
@@ -341,15 +300,10 @@ class _ServiceCard extends StatelessWidget {
           ),
         );
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Material(
-        color: Colors.transparent,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: open,
@@ -361,16 +315,6 @@ class _ServiceCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryBlue.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.local_car_wash, color: AppColors.primaryBlue, size: 26),
-                    ),
-                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,6 +409,7 @@ class MyBookingsWidget extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: AppColors.lightBg,
         surfaceTintColor: AppColors.lightBg,
         elevation: 0,
@@ -530,11 +475,8 @@ class MyBookingsWidget extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             itemCount: docs.length,
             separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => FadeSlideIn(
-              key: ValueKey(docs[index].id),
-              index: index,
-              child: Pressable(child: _BookingCard(doc: docs[index])),
-            ),
+            itemBuilder: (context, index) =>
+                Pressable(key: ValueKey(docs[index].id), child: _BookingCard(doc: docs[index])),
           );
         },
       ),
@@ -567,7 +509,7 @@ class _BookingCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => BookingDetailsScreen(bookingData: data)),
+          MaterialPageRoute(builder: (_) => BookingDetailsScreen(bookingData: data, bookingId: doc.id)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -749,14 +691,8 @@ class TransactionHistoryWidget extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
+                    border: Border.all(color: const Color(0xFFE8EDF2)),
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      )
-                    ],
                   ),
                   child: Row(
                     children: [
@@ -1048,8 +984,8 @@ class _ProfileWidgetState extends State<ProfileWidget> {
       margin: const EdgeInsets.symmetric(horizontal: 25, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE8EDF2)),
         borderRadius: BorderRadius.circular(15),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10)],
       ),
       child: ListTile(
         leading: Icon(icon, color: AppColors.primaryBlue),

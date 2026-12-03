@@ -100,12 +100,7 @@ class _OwnerDashboardHomeState extends State<OwnerDashboardHome> {
               height: 48,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [
-                    const Color(0xFF0EA5E9).withValues(alpha: 0.8),
-                    const Color(0xFF0EA5E9),
-                  ],
-                ),
+                color: const Color(0xFF0EA5E9).withValues(alpha: 0.8),
               ),
               child: Center(
                 child: Text(

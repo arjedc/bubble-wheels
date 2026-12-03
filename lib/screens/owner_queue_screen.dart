@@ -192,8 +192,8 @@ class OwnerQueueScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE8EDF2)),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 5))],
       ),
       child: ExpansionTile(
         shape: const Border(),
@@ -366,10 +366,10 @@ class OwnerQueueScreen extends StatelessWidget {
       message = '✅ Payment Received! Transaction Complete';
       bgColor = Colors.green;
     } else if (status == 'accepted') {
-      message = '✓ Booking Accepted';
+      message = 'Booking Accepted';
       bgColor = Colors.blue;
     } else if (status == 'declined') {
-      message = '✗ Booking Declined';
+      message = 'Booking Declined';
       bgColor = Colors.red;
     }
 

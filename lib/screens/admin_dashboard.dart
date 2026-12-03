@@ -115,7 +115,6 @@ class AdminDashboard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: color.withValues(alpha: 0.2)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
       ),
       child: Column(
         children: [
@@ -210,7 +209,7 @@ class AdminDashboard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
-                      isPaid ? "✓ PAID" : "⏳ UNPAID",
+                      isPaid ? "PAID" : "UNPAID",
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
