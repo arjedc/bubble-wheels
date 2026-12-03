@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'admin_main_screen.dart' show adminTab, pendingRequestCount;
 
 class AdminStatsSection extends StatefulWidget {
   const AdminStatsSection({super.key});
@@ -67,6 +68,17 @@ class _AdminStatsSectionState extends State<AdminStatsSection> {
             ),
             const SizedBox(height: 20),
             _buildInsightCardsGrid(),
+            const SizedBox(height: 28),
+            const Text(
+              'Needs attention',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateBlue,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const _NeedsAttention(),
           ],
         ),
       ),
@@ -233,7 +245,11 @@ class InsightCard extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF6B7280)),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF6B7280),
+                      ),
                     ),
                   ),
                   if (badgeValue != null)
@@ -395,4 +411,129 @@ class SparklinePainter extends CustomPainter {
   bool shouldRepaint(SparklinePainter oldDelegate) {
     return oldDelegate.data != data || oldDelegate.color != color;
   }
+}
+
+class _NeedsAttention extends StatefulWidget {
+  const _NeedsAttention();
+
+  @override
+  State<_NeedsAttention> createState() => _NeedsAttentionState();
+}
+
+class _NeedsAttentionState extends State<_NeedsAttention> {
+  late final Stream<int> _requests = pendingRequestCount();
+  final Stream<QuerySnapshot> _owners =
+      FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'provider')
+          .snapshots();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<int>(
+      stream: _requests,
+      builder:
+          (context, req) => StreamBuilder<QuerySnapshot>(
+            stream: _owners,
+            builder: (context, own) {
+              final owners =
+                  (own.data?.docs ?? const [])
+                      .map((d) => d.data() as Map<String, dynamic>)
+                      .where((d) => d['accountStatus'] != 'pending')
+                      .toList();
+              final now = DateTime.now();
+              final overdue =
+                  owners.where((d) {
+                    final due = (d['nextPaymentDue'] as Timestamp?)?.toDate();
+                    return d['paymentStatus'] != 'paid' &&
+                        due != null &&
+                        now.isAfter(due);
+                  }).length;
+              final unpaid =
+                  owners.where((d) => d['paymentStatus'] != 'paid').length -
+                  overdue;
+              final disabled =
+                  owners.where((d) => d['accountStatus'] == 'disabled').length;
+              final requests = req.data ?? 0;
+
+              final rows = <Widget>[
+                if (requests > 0)
+                  _row(
+                    Icons.inbox_outlined,
+                    const Color(0xFF2563EB),
+                    '$requests sign-up request${requests == 1 ? '' : 's'} waiting',
+                    'Approve or reject',
+                    1,
+                  ),
+                if (overdue > 0)
+                  _row(
+                    Icons.error_outline,
+                    const Color(0xFFDC2626),
+                    '$overdue owner${overdue == 1 ? '' : 's'} overdue',
+                    'Payment date has passed',
+                    3,
+                  ),
+                if (unpaid > 0)
+                  _row(
+                    Icons.schedule,
+                    const Color(0xFFD97706),
+                    '$unpaid owner${unpaid == 1 ? '' : 's'} unpaid',
+                    'Not yet marked as paid',
+                    3,
+                  ),
+                if (disabled > 0)
+                  _row(
+                    Icons.block,
+                    const Color(0xFF6B7280),
+                    '$disabled disabled account${disabled == 1 ? '' : 's'}',
+                    'Re-enable from Owners',
+                    2,
+                  ),
+              ];
+
+              if (!req.hasData && !own.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (rows.isEmpty) {
+                return const Text(
+                  'All caught up. Nothing needs you right now.',
+                  style: TextStyle(color: Color(0xFF6B7280)),
+                );
+              }
+              return Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.borderColor),
+                ),
+                child: Column(
+                  children: [
+                    for (final (i, r) in rows.indexed) ...[
+                      if (i > 0) const Divider(height: 1, indent: 56),
+                      r,
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+    );
+  }
+
+  Widget _row(
+    IconData icon,
+    Color color,
+    String title,
+    String subtitle,
+    int tab,
+  ) => ListTile(
+    leading: Icon(icon, color: color),
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+    subtitle: Text(subtitle),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => adminTab.value = tab,
+  );
 }

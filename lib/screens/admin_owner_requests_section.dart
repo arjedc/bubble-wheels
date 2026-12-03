@@ -15,7 +15,8 @@ class AdminOwnerRequestsSection extends StatefulWidget {
 class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
   // Created once: building a new stream on every rebuild reset the list
   // (and its loading spinner) each time the admin switched tabs.
-  late final Stream<List<DocumentSnapshot>> _requests = _getCombinedRequestsStream();
+  late final Stream<List<DocumentSnapshot>> _requests =
+      _getCombinedRequestsStream();
 
   @override
   Widget build(BuildContext context) {
@@ -34,9 +35,7 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
             }
 
             if (snapshot.hasError) {
-              return Center(
-                child: Text(friendlyError(snapshot.error)),
-              );
+              return Center(child: Text(friendlyError(snapshot.error)));
             }
 
             final allRequests = snapshot.data ?? [];
@@ -55,15 +54,15 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                     Text(
                       'No pending requests',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: const Color(0xFF1F2937),
-                          ),
+                        color: const Color(0xFF1F2937),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'All account requests have been reviewed',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: const Color(0xFF9CA3AF),
-                          ),
+                        color: const Color(0xFF9CA3AF),
+                      ),
                     ),
                   ],
                 ),
@@ -81,9 +80,13 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                 final isOwnerRequest = requestData['businessName'] != null;
 
                 return FutureBuilder<DocumentSnapshot?>(
-                  future: userId.isEmpty
-                      ? Future.value(null)
-                      : FirebaseFirestore.instance.collection('users').doc(userId).get(),
+                  future:
+                      userId.isEmpty
+                          ? Future.value(null)
+                          : FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(userId)
+                              .get(),
                   builder: (context, userSnapshot) {
                     if (userSnapshot.connectionState != ConnectionState.done) {
                       return Container(
@@ -96,13 +99,17 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                           border: Border.all(color: const Color(0xFFE5E7EB)),
                         ),
                         child: const SizedBox(
-                          width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
                       );
                     }
 
                     // Previously a missing or unreadable account hid the whole
                     // card, leaving the tab blank. Show the request anyway.
-                    final found = userSnapshot.data?.data() as Map<String, dynamic>?;
+                    final found =
+                        userSnapshot.data?.data() as Map<String, dynamic>?;
                     final missingAccount = found == null;
                     final userData = found ?? const <String, dynamic>{};
 
@@ -123,8 +130,7 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                           children: [
                             // Header with name and type badge
                             Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
                                   child: Column(
@@ -135,7 +141,14 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                         children: [
                                           Expanded(
                                             child: Text(
-                                              userData['name'] ?? requestData['fullName'] ?? (userData['email'] ?? requestData['email'] ?? 'Unknown')?.toString().split('@').first,
+                                              userData['name'] ??
+                                                  requestData['fullName'] ??
+                                                  (userData['email'] ??
+                                                          requestData['email'] ??
+                                                          'Unknown')
+                                                      ?.toString()
+                                                      .split('@')
+                                                      .first,
                                               style: const TextStyle(
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w600,
@@ -150,19 +163,32 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                               vertical: 2,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: isOwnerRequest
-                                                  ? const Color(0xFF0EA5E9).withValues(alpha: 0.1)
-                                                  : const Color(0xFF8B5CF6).withValues(alpha: 0.1),
-                                              borderRadius: BorderRadius.circular(4),
+                                              color:
+                                                  isOwnerRequest
+                                                      ? const Color(
+                                                        0xFF0EA5E9,
+                                                      ).withValues(alpha: 0.1)
+                                                      : const Color(
+                                                        0xFF8B5CF6,
+                                                      ).withValues(alpha: 0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                             ),
                                             child: Text(
-                                              isOwnerRequest ? 'Owner' : 'Customer',
+                                              isOwnerRequest
+                                                  ? 'Owner'
+                                                  : 'Customer',
                                               style: TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w600,
-                                                color: isOwnerRequest
-                                                    ? const Color(0xFF0EA5E9)
-                                                    : const Color(0xFF8B5CF6),
+                                                color:
+                                                    isOwnerRequest
+                                                        ? const Color(
+                                                          0xFF0EA5E9,
+                                                        )
+                                                        : const Color(
+                                                          0xFF8B5CF6,
+                                                        ),
                                               ),
                                             ),
                                           ),
@@ -170,7 +196,9 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        userData['email'] ?? requestData['email'] ?? 'N/A',
+                                        userData['email'] ??
+                                            requestData['email'] ??
+                                            'N/A',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
@@ -179,24 +207,6 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                         ),
                                       ),
                                     ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.amber.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    'Pending',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.amber[700],
-                                    ),
                                   ),
                                 ),
                               ],
@@ -221,12 +231,19 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                       ),
                                       child: const Row(
                                         children: [
-                                          Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFB45309)),
+                                          Icon(
+                                            Icons.warning_amber_rounded,
+                                            size: 18,
+                                            color: Color(0xFFB45309),
+                                          ),
                                           SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
                                               'Account not found. It may have been deleted. You can reject this request.',
-                                              style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Color(0xFF92400E),
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -237,11 +254,14 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                   if (isOwnerRequest) ...[
                                     _buildDetailRow(
                                       'Business Name',
-                                      requestData['businessName'] ?? 'Not provided',
+                                      requestData['businessName'] ??
+                                          'Not provided',
                                     ),
                                     const SizedBox(height: 8),
                                   ],
-                                  if (requestData['phone'] != null && (requestData['phone'] as String).isNotEmpty) ...[
+                                  if (requestData['phone'] != null &&
+                                      (requestData['phone'] as String)
+                                          .isNotEmpty) ...[
                                     _buildDetailRow(
                                       'Phone',
                                       requestData['phone'],
@@ -291,13 +311,23 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                               children: [
                                 Expanded(
                                   child: OutlinedButton.icon(
-                                    onPressed: () =>
-                                        _showRejectDialog(context, userId, requestId, isOwnerRequest),
+                                    onPressed:
+                                        () => _showRejectDialog(
+                                          context,
+                                          userId,
+                                          requestId,
+                                          isOwnerRequest,
+                                        ),
                                     icon: const Icon(Icons.close_rounded),
-                                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Reject')),
+                                    label: const FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text('Reject'),
+                                    ),
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: Colors.red[700],
-                                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
                                       side: BorderSide(
                                         color: Colors.red[200] ?? Colors.red,
                                       ),
@@ -307,16 +337,26 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: ElevatedButton.icon(
-                                    onPressed: missingAccount
-                                        ? null
-                                        : () => _approveRequest(context, userId, requestId, isOwnerRequest),
+                                    onPressed:
+                                        missingAccount
+                                            ? null
+                                            : () => _approveRequest(
+                                              context,
+                                              userId,
+                                              requestId,
+                                              isOwnerRequest,
+                                            ),
                                     icon: const Icon(Icons.check_rounded),
-                                    label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Approve')),
+                                    label: const FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text('Approve'),
+                                    ),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor:
-                                          const Color(0xFF10B981),
+                                      backgroundColor: const Color(0xFF10B981),
                                       foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -385,23 +425,31 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
 
     void emit() {
       if (!ownersReady || !customersReady) return;
-      controller.add([...owners, ...customers]..sort((a, b) => created(b).compareTo(created(a))));
+      controller.add(
+        [...owners, ...customers]
+          ..sort((a, b) => created(b).compareTo(created(a))),
+      );
     }
 
-    Query pending(String collection) =>
-        FirebaseFirestore.instance.collection(collection).where('status', isEqualTo: 'pending');
+    Query pending(String collection) => FirebaseFirestore.instance
+        .collection(collection)
+        .where('status', isEqualTo: 'pending');
 
     controller.onListen = () {
-      subs.add(pending('owner_requests').snapshots().listen((q) {
-        owners = q.docs;
-        ownersReady = true;
-        emit();
-      }, onError: controller.addError));
-      subs.add(pending('customer_requests').snapshots().listen((q) {
-        customers = q.docs;
-        customersReady = true;
-        emit();
-      }, onError: controller.addError));
+      subs.add(
+        pending('owner_requests').snapshots().listen((q) {
+          owners = q.docs;
+          ownersReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
+      subs.add(
+        pending('customer_requests').snapshots().listen((q) {
+          customers = q.docs;
+          customersReady = true;
+          emit();
+        }, onError: controller.addError),
+      );
     };
     controller.onCancel = () async {
       for (final s in subs) {
@@ -422,7 +470,9 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${isOwnerRequest ? 'Owner' : 'Customer'} account approved successfully'),
+            content: Text(
+              '${isOwnerRequest ? 'Owner' : 'Customer'} account approved successfully',
+            ),
             backgroundColor: const Color(0xFF10B981),
           ),
         );
@@ -448,46 +498,50 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
     final reasonController = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reject Request'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Are you sure you want to reject this application?',
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Reject Request'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Are you sure you want to reject this application?'),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: reasonController,
+                  decoration: InputDecoration(
+                    hintText: 'Reason for rejection (optional)',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  maxLines: 3,
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: reasonController,
-              decoration: InputDecoration(
-                hintText: 'Reason for rejection (optional)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  Navigator.pop(context);
+                  await _rejectRequest(
+                    context,
+                    userId,
+                    requestId,
+                    reasonController.text,
+                    isOwnerRequest,
+                  );
+                },
+                child: const Text(
+                  'Reject',
+                  style: TextStyle(color: Colors.red),
                 ),
               ),
-              maxLines: 3,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            ],
           ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              await _rejectRequest(context, userId, requestId,
-                  reasonController.text, isOwnerRequest);
-            },
-            child: const Text(
-              'Reject',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -503,7 +557,9 @@ class _AdminOwnerRequestsSectionState extends State<AdminOwnerRequestsSection> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${isOwnerRequest ? 'Owner' : 'Customer'} request rejected and account deleted'),
+            content: Text(
+              '${isOwnerRequest ? 'Owner' : 'Customer'} request rejected and account deleted',
+            ),
             backgroundColor: Colors.red[700],
           ),
         );

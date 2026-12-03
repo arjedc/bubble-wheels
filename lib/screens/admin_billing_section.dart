@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/friendly_error.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../widgets/owner_row.dart';
 
 class AdminBillingSection extends StatelessWidget {
   const AdminBillingSection({super.key});
@@ -8,10 +9,11 @@ class AdminBillingSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .where('role', isEqualTo: 'provider')
-          .snapshots(),
+      stream:
+          FirebaseFirestore.instance
+              .collection('users')
+              .where('role', isEqualTo: 'provider')
+              .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(child: Text(friendlyError(snapshot.error)));
@@ -21,11 +23,14 @@ class AdminBillingSection extends StatelessWidget {
         }
 
         // Filter out pending accounts
-        final approvedDocs = snapshot.data?.docs
-            .where((doc) =>
-                (doc.data() as Map<String, dynamic>)['accountStatus'] !=
-                'pending')
-            .toList() ??
+        final approvedDocs =
+            snapshot.data?.docs
+                .where(
+                  (doc) =>
+                      (doc.data() as Map<String, dynamic>)['accountStatus'] !=
+                      'pending',
+                )
+                .toList() ??
             [];
 
         if (approvedDocs.isEmpty) {
@@ -35,200 +40,192 @@ class AdminBillingSection extends StatelessWidget {
               children: [
                 Icon(Icons.storefront, size: 60, color: Colors.grey[300]),
                 const SizedBox(height: 10),
-                Text('No owners found', style: TextStyle(color: Colors.grey[600])),
+                Text(
+                  'No owners found',
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
               ],
             ),
           );
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: approvedDocs.length,
-          itemBuilder: (context, index) {
-            var doc = approvedDocs[index];
-            var data = doc.data() as Map<String, dynamic>;
-            String id = doc.id;
-            bool isPaid = (data['paymentStatus'] ?? 'unpaid') == 'paid';
-            DateTime? lastPaymentDate = (data['lastPaymentDate'] as Timestamp?)?.toDate();
-            DateTime? nextDueDate = (data['nextPaymentDue'] as Timestamp?)?.toDate();
-            bool isOverdue = nextDueDate != null && DateTime.now().isAfter(nextDueDate) && !isPaid;
-            String ownerName = data['name'] ?? data['businessName'] ?? (data['email'] as String?)?.split('@').first ?? 'Unknown owner';
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isOverdue ? Colors.red.shade200 : (isPaid ? Colors.green.shade200 : Colors.orange.shade200),
-                  width: 2,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isOverdue ? Colors.red.withValues(alpha: 0.1) : (isPaid ? Colors.green.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1)),
-                      ),
-                      child: Icon(
-                        isOverdue ? Icons.warning : (isPaid ? Icons.check_circle : Icons.schedule),
-                        color: isOverdue ? Colors.red : (isPaid ? Colors.green : Colors.orange),
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            ownerName,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+        final paidCount =
+            approvedDocs
+                .where(
+                  (d) =>
+                      (d.data() as Map<String, dynamic>)['paymentStatus'] ==
+                      'paid',
+                )
+                .length;
+        final summary =
+            '$paidCount paid · ${approvedDocs.length - paidCount} unpaid';
+        return OwnerList(
+          summary: summary,
+          rows: [
+            for (final doc in approvedDocs)
+              Builder(
+                builder: (context) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  final id = doc.id;
+                  final isPaid = (data['paymentStatus'] ?? 'unpaid') == 'paid';
+                  final nextDueDate =
+                      (data['nextPaymentDue'] as Timestamp?)?.toDate();
+                  final isOverdue =
+                      nextDueDate != null &&
+                      DateTime.now().isAfter(nextDueDate) &&
+                      !isPaid;
+                  final String ownerName =
+                      data['name'] ??
+                      data['businessName'] ??
+                      (data['email'] as String?)?.split('@').first ??
+                      'Unknown owner';
+                  String fmt(DateTime d) =>
+                      '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.year}';
+                  final status =
+                      isOverdue
+                          ? 'Overdue since ${fmt(nextDueDate)}'
+                          : isPaid
+                          ? (nextDueDate != null
+                              ? 'Paid · next due ${fmt(nextDueDate)}'
+                              : 'Paid')
+                          : (nextDueDate != null
+                              ? 'Unpaid · due ${fmt(nextDueDate)}'
+                              : 'Unpaid');
+                  return OwnerRow(
+                    name: ownerName,
+                    detail: data['email'] ?? 'No email',
+                    status: status,
+                    statusColor:
+                        isOverdue
+                            ? const Color(0xFFDC2626)
+                            : isPaid
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFD97706),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!isPaid)
+                          TextButton(
+                            onPressed:
+                                () => _markAsPaid(context, id, ownerName),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
                             ),
+                            child: const Text('Mark paid'),
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: isPaid ? Colors.green.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              isPaid ? 'PAID' : 'UNPAID',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: isPaid ? Colors.green : Colors.orange,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          if (lastPaymentDate != null)
-                            Text(
-                              'Last Paid: ${lastPaymentDate.day}/${lastPaymentDate.month}/${lastPaymentDate.year}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          if (nextDueDate != null)
-                            Text(
-                              'Due: ${nextDueDate.day}/${nextDueDate.month}/${nextDueDate.year}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isOverdue ? Colors.red : Colors.grey[600],
-                              ),
-                            ),
-                          if (isOverdue)
-                            const Padding(
-                              padding: EdgeInsets.only(top: 8),
-                              child: Text(
-                                '⚠ OVERDUE',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.red,
+                        PopupMenuButton<String>(
+                          itemBuilder:
+                              (BuildContext context) => [
+                                const PopupMenuItem<String>(
+                                  value: 'paid',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle,
+                                        color: Colors.green,
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text('Mark Paid'),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuButton<String>(
-                      itemBuilder: (BuildContext context) => [
-                        const PopupMenuItem<String>(
-                          value: 'paid',
-                          child: Row(
-                            children: [
-                              Icon(Icons.check_circle, color: Colors.green, size: 18),
-                              SizedBox(width: 8),
-                              Text('Mark Paid'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem<String>(
-                          value: 'unpaid',
-                          child: Row(
-                            children: [
-                              Icon(Icons.schedule, color: Colors.orange, size: 18),
-                              SizedBox(width: 8),
-                              Text('Mark Unpaid'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem<String>(
-                          value: 'duedate',
-                          child: Row(
-                            children: [
-                              Icon(Icons.calendar_today, color: Colors.blue, size: 18),
-                              SizedBox(width: 8),
-                              Text('Set Due Date'),
-                            ],
-                          ),
+                                const PopupMenuItem<String>(
+                                  value: 'unpaid',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.schedule,
+                                        color: Colors.orange,
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text('Mark Unpaid'),
+                                    ],
+                                  ),
+                                ),
+                                const PopupMenuItem<String>(
+                                  value: 'duedate',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.calendar_today,
+                                        color: Colors.blue,
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text('Set Due Date'),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                          onSelected: (String value) {
+                            if (value == 'paid') {
+                              _markAsPaid(context, id, ownerName);
+                            } else if (value == 'unpaid') {
+                              _markAsUnpaid(context, id, ownerName);
+                            } else if (value == 'duedate') {
+                              _showSetDueDateDialog(context, id);
+                            }
+                          },
                         ),
                       ],
-                      onSelected: (String value) {
-                        if (value == 'paid') {
-                          _markAsPaid(context, id, ownerName);
-                        } else if (value == 'unpaid') {
-                          _markAsUnpaid(context, id, ownerName);
-                        } else if (value == 'duedate') {
-                          _showSetDueDateDialog(context, id);
-                        }
-                      },
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
-            );
-          },
+          ],
         );
       },
     );
   }
 
-  void _markAsPaid(BuildContext context, String ownerId, String ownerName) async {
+  void _markAsPaid(
+    BuildContext context,
+    String ownerId,
+    String ownerName,
+  ) async {
     try {
       await FirebaseFirestore.instance.collection('users').doc(ownerId).update({
         'paymentStatus': 'paid',
         'lastPaymentDate': Timestamp.now(),
       });
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$ownerName marked as paid')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$ownerName marked as paid')));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(friendlyError(e))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }
 
-  void _markAsUnpaid(BuildContext context, String ownerId, String ownerName) async {
+  void _markAsUnpaid(
+    BuildContext context,
+    String ownerId,
+    String ownerName,
+  ) async {
     try {
       await FirebaseFirestore.instance.collection('users').doc(ownerId).update({
         'paymentStatus': 'unpaid',
       });
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$ownerName marked as unpaid')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$ownerName marked as unpaid')));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(friendlyError(e))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }
@@ -236,31 +233,35 @@ class AdminBillingSection extends StatelessWidget {
   void _showSetDueDateDialog(BuildContext context, String ownerId) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Set Payment Due Date'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Choose how to set the due date:'),
-            const SizedBox(height: 16),
-            ListTile(
-              title: const Text('Select Exact Date'),
-              leading: const Icon(Icons.calendar_today),
-              onTap: () {
-                Navigator.pop(context);
-                _pickExactDate(context, ownerId);
-              },
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Set Payment Due Date'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Choose how to set the due date:'),
+                const SizedBox(height: 16),
+                ListTile(
+                  title: const Text('Select Exact Date'),
+                  leading: const Icon(Icons.calendar_today),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickExactDate(context, ownerId);
+                  },
+                ),
+                const Divider(),
+                const Text(
+                  'Or select period:',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                _buildDueDateOption(context, ownerId, '1 Month', 1),
+                _buildDueDateOption(context, ownerId, '3 Months', 3),
+                _buildDueDateOption(context, ownerId, '6 Months', 6),
+                _buildDueDateOption(context, ownerId, '12 Months', 12),
+              ],
             ),
-            const Divider(),
-            const Text('Or select period:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-            const SizedBox(height: 12),
-            _buildDueDateOption(context, ownerId, '1 Month', 1),
-            _buildDueDateOption(context, ownerId, '3 Months', 3),
-            _buildDueDateOption(context, ownerId, '6 Months', 6),
-            _buildDueDateOption(context, ownerId, '12 Months', 12),
-          ],
-        ),
-      ),
+          ),
     );
   }
 
@@ -274,25 +275,35 @@ class AdminBillingSection extends StatelessWidget {
 
     if (selectedDate != null && context.mounted) {
       try {
-        await FirebaseFirestore.instance.collection('users').doc(ownerId).update({
-          'nextPaymentDue': Timestamp.fromDate(selectedDate),
-        });
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(ownerId)
+            .update({'nextPaymentDue': Timestamp.fromDate(selectedDate)});
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Due date set to ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}')),
+            SnackBar(
+              content: Text(
+                'Due date set to ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
+              ),
+            ),
           );
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(friendlyError(e))),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
         }
       }
     }
   }
 
-  Widget _buildDueDateOption(BuildContext context, String ownerId, String label, int months) {
+  Widget _buildDueDateOption(
+    BuildContext context,
+    String ownerId,
+    String label,
+    int months,
+  ) {
     return ListTile(
       title: Text(label, style: const TextStyle(fontSize: 14)),
       onTap: () {
@@ -310,14 +321,18 @@ class AdminBillingSection extends StatelessWidget {
       });
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Due date set to ${newDueDate.day}/${newDueDate.month}/${newDueDate.year}')),
+          SnackBar(
+            content: Text(
+              'Due date set to ${newDueDate.day}/${newDueDate.month}/${newDueDate.year}',
+            ),
+          ),
         );
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(friendlyError(e))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
   }

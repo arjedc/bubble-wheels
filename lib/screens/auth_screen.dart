@@ -246,19 +246,24 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
+                      Center(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.asset('assets/images/logo.jpg', height: 56, width: 56, fit: BoxFit.cover),
+                          borderRadius: BorderRadius.circular(24),
+                          child: Image.asset('assets/images/logo.jpg', height: 112, width: 112, fit: BoxFit.cover),
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      Text(isLogin ? 'Sign in' : 'Create your account', style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700, color: AppColors.textMain, letterSpacing: -0.5)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 12),
+                      const Text('Bubble Wheels',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.textMain, letterSpacing: -0.4)),
+                      const SizedBox(height: 28),
+                      Text(isLogin ? 'Sign in' : 'Create your account',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: AppColors.textMain)),
+                      const SizedBox(height: 4),
                       Text(
                         isLogin ? 'Book a wash, track it, and see your history.' : 'Takes less than a minute.',
+                        textAlign: TextAlign.center,
                         style: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
                       ),
                       const SizedBox(height: 28),
